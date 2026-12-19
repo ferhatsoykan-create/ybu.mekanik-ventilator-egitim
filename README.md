@@ -1,5 +1,7 @@
 # Mekanik Ventilatör Eğitim Simülatörü
 
+**Eğitimci:** Ferhat SOYKAN
+
 Yoğun bakıma yeni başlayan hekimler için tarayıcıda çalışan, tek dosyalık (`index.html`) interaktif mekanik ventilatör eğitim demosu.
 
 ## Özellikler
