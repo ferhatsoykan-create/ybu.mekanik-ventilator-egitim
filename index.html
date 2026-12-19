@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mekanik Ventilatör Eğitim Simülatörü</title>
+<style>
+:root{--bg:#0b0f14;--panel:#121820;--panel2:#18202b;--line:#263243;--text:#e6edf3;--muted:#8b98a8;--ok:#3fb950;--warn:#e3b341;--bad:#f85149;--info:#58a6ff;}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px}
+button{font-family:inherit;cursor:pointer}
+#app{display:flex;height:100vh;width:100vw;overflow:hidden}
+#left{flex:0 0 80%;width:80%;height:100%;overflow-y:auto;padding:10px 14px 40px}
+#abg{flex:0 0 20%;width:20%;height:100%;overflow-y:auto;background:#0f141b;border-left:1px solid var(--line);padding:12px 12px 40px}
+
+/* Üst başlık */
+.topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.topbar h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.2px}
+.topbar .sub{color:var(--muted);font-size:12px}
+.disc{font-size:11.5px;color:#c9a227;background:#2a2410;border:1px solid #4d4012;padding:5px 9px;border-radius:6px}
+
+/* Marka sekmeleri */
+#brandTabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--line);padding-bottom:0}
+.btab{background:var(--panel);border:1px solid var(--line);border-bottom:none;color:var(--muted);padding:7px 11px;border-radius:8px 8px 0 0;font-size:12.5px;line-height:1.15;text-align:left}
+.btab b{display:block;color:var(--text);font-size:13px}
+.btab small{font-size:10.5px}
+.btab.active{background:var(--panel2);color:var(--text);border-color:var(--acc,#58a6ff);box-shadow:inset 0 3px 0 var(--acc,#58a6ff)}
+#modelTabs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 0}
+#modelTabs .lbl{color:var(--muted);font-size:12px;margin-right:4px}
+.mtab{background:transparent;border:1px solid var(--line);color:var(--text);padding:4px 10px;border-radius:14px;font-size:12px}
+.mtab.active{background:var(--acc,#58a6ff);border-color:var(--acc,#58a6ff);color:#000;font-weight:600}
+
+/* Eğitmen paneli */
+.trainer{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:12.5px}
+.trainer label{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.trainer select,.trainer input[type=number]{background:#0b0f14;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:12.5px}
+.trainer input[type=number]{width:62px}
+.trainer input[type=range]{width:90px}
+.tbtn{background:#1f2937;border:1px solid #344256;color:var(--text);padding:5px 10px;border-radius:6px;font-size:12.5px}
+.tbtn:hover{border-color:var(--info)}
+.tbtn.primary{background:#14532d;border-color:#22863a}
+.goal{flex-basis:100%;color:#cfd8e3;font-size:12.5px;border-top:1px dashed var(--line);padding-top:6px}
+.goal b{color:var(--warn)}
+.evrow{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px dashed var(--line);padding-top:6px}
+.evrow .lbl{color:var(--muted);margin-right:4px}
+.evb{background:#2a1a1a;border:1px solid #5a2d2d;color:#f0d0d0;padding:4px 9px;border-radius:6px;font-size:12px}
+.evb.on{background:#b71c1c;border-color:#ff5252;color:#fff}
+.evb.g{background:#1f2937;border-color:#344256;color:var(--text)}
+
+/* Cihaz */
+.device{--dbg:#0d1b2a;--dscr:#08121d;--dpanel:#13263b;--dacc:#f2c200;--dtext:#e8eef5;--dmuted:#8aa0b8;--cp:#f2c200;--cf:#2ec4f1;--cv:#7ee081;--dline:#22384f;--drad:10px;--stext:#eaf1f8;--sline:#2a3a4d;--smuted:#8ba3bd;
+ position:relative;background:var(--dbg);color:var(--dtext);border-radius:16px;padding:10px;border:3px solid #2b3440;box-shadow:0 8px 30px rgba(0,0,0,.45)}
+.dv-head{display:flex;align-items:center;gap:10px;background:var(--dpanel);border-radius:var(--drad);padding:6px 10px;min-height:42px}
+.dv-brand{font-weight:800;font-size:15px;letter-spacing:.3px;white-space:nowrap}
+.dv-brand span{font-weight:500;font-size:12px;color:var(--dmuted);margin-left:6px}
+.dv-mode{background:var(--dacc);color:#000;font-weight:800;padding:4px 10px;border-radius:6px;font-size:13px;white-space:nowrap}
+.dv-pt{font-size:11.5px;color:var(--dmuted);white-space:nowrap}
+.dv-alarms{flex:1;display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.alm{font-size:11px;font-weight:700;padding:3px 7px;border-radius:4px;animation:blink 1s steps(2) infinite}
+.alm.hi{background:#c62828;color:#fff}.alm.med{background:#f9a825;color:#000}.alm.lo{background:#1565c0;color:#fff;animation:none}
+@keyframes blink{50%{opacity:.55}}
+.dv-clock{font-family:ui-monospace,monospace;font-size:12px;color:var(--dmuted)}
+.dv-modes{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+.mbtn{background:var(--dpanel);color:var(--dtext);border:1px solid var(--dline);padding:5px 10px;border-radius:calc(var(--drad) - 4px);font-size:12px;font-weight:600}
+.mbtn.active{background:var(--dacc);color:#000;border-color:var(--dacc)}
+.mbtn.gen{border-style:dashed;opacity:.9}
+.dv-body{display:grid;grid-template-columns:1fr 250px;gap:8px}
+.dv-waves{background:var(--dscr);border-radius:var(--drad);overflow:hidden;position:relative;min-height:330px}
+#cvWave{width:100%;height:340px;display:block}
+.dv-side{display:flex;flex-direction:column;gap:8px}
+.dv-nums{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.num{color:var(--stext);background:var(--dscr);border-radius:6px;padding:4px 7px;cursor:help;border-left:3px solid transparent}
+.num .k{font-size:10.5px;color:var(--smuted);display:flex;justify-content:space-between}
+.num .v{font-size:19px;font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace;line-height:1.15}
+.num.p{border-left-color:var(--cp)}.num.f{border-left-color:var(--cf)}.num.vv{border-left-color:var(--cv)}
+.num.alarm .v{color:#ff6b6b}
+.loopbox{background:var(--dscr);border-radius:var(--drad);position:relative}
+.loopbox .ttl{position:absolute;left:8px;top:4px;font-size:10.5px;color:var(--smuted)}
+.loopbox .sw{position:absolute;right:6px;top:3px;font-size:10px;background:var(--dpanel);color:var(--dtext);border:1px solid var(--dline);border-radius:4px;padding:1px 6px}
+#cvLoop,#cvLung{width:100%;height:170px;display:block}
+.dv-settings{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.dv-settings.top{margin:0 0 8px}
+.setc{background:var(--dpanel);border:1px solid var(--dline);color:var(--dtext);border-radius:var(--drad);padding:5px 10px;min-width:86px;text-align:center}
+.setc:hover{border-color:var(--dacc)}
+.setc .k{font-size:10.5px;color:var(--dmuted);display:block}
+.setc .v{font-size:20px;font-weight:800;font-family:ui-monospace,Menlo,Consolas,monospace}
+.setc .u{font-size:10px;color:var(--dmuted);margin-left:2px}
+.setc.auto{border-style:dashed}
+.setc.auto .v{color:var(--dacc)}
+.setc.editing{background:var(--dacc);color:#000}.setc.editing .k,.setc.editing .u{color:#222}
+.dv-tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.dv-tools button{background:transparent;color:var(--dtext);border:1px solid var(--dline);border-radius:6px;padding:4px 9px;font-size:11.5px}
+.dv-tools button:hover{border-color:var(--dacc)}
+.dv-tools .info{font-size:11px;color:var(--dmuted);margin-left:auto}
+
+/* Ayar popup */
+.dv-pop{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:360px;background:var(--dpanel);border:2px solid var(--dacc);border-radius:14px;padding:14px;z-index:5;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.dv-pop.hidden{display:none}
+.dv-pop h3{margin:0 0 2px;font-size:15px}
+.dv-pop .cur{color:var(--dmuted);font-size:12px}
+.dv-pop .big{font-size:40px;font-weight:800;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace;margin:6px 0}
+.dv-pop .row{display:flex;align-items:center;gap:8px;justify-content:center}
+.dv-pop .row button{width:44px;height:36px;font-size:20px;border-radius:8px;border:1px solid var(--sline);background:var(--dscr);color:var(--stext)}
+.dv-pop input[type=range]{width:100%;margin:8px 0}
+.dv-pop .tip{font-size:12px;color:var(--stext);background:var(--dscr);border-radius:8px;padding:8px;margin:8px 0;line-height:1.4}
+.dv-pop .act{display:flex;gap:8px;justify-content:flex-end}
+.dv-pop .act button{padding:7px 14px;border-radius:8px;border:1px solid var(--sline);background:var(--dscr);color:var(--stext);font-weight:600}
+.dv-pop .act .ok{background:var(--dacc);color:#000;border-color:var(--dacc)}
+.knob{display:block;margin:0 auto;touch-action:none;cursor:ns-resize}
+
+/* Eğitim kartları */
+.edu{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-top:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;line-height:1.45;font-size:13px}
+.card h4{margin:0 0 6px;font-size:13.5px;color:var(--info)}
+.card ul{margin:4px 0;padding-left:18px}
+.card code{background:#0b0f14;padding:1px 4px;border-radius:4px;font-size:12px}
+.card .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12.5px}
+
+/* Kan gazı paneli */
+#abg h2{font-size:15px;margin:0 0 2px;display:flex;align-items:center;gap:6px}
+#abg .meta{font-size:11px;color:var(--muted);margin-bottom:8px}
+.abgt{width:100%;border-collapse:collapse;font-size:12.5px}
+.abgt td{padding:4px 3px;border-bottom:1px solid #1c2531}
+.abgt td.v{text-align:right;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;font-size:14px}
+.abgt td.r{text-align:right;color:var(--muted);font-size:10.5px;white-space:nowrap}
+.abgt td.fl{width:14px;text-align:center;font-weight:800}
+.hi{color:var(--bad)}.lo{color:#79b8ff}.nm{color:var(--text)}
+.abgbox{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:10px;font-size:12px;line-height:1.45}
+.abgbox h5{margin:0 0 4px;font-size:12px;color:var(--info);text-transform:uppercase;letter-spacing:.5px}
+.abgbox ul{margin:0;padding-left:16px}
+.abgbox li{margin-bottom:3px}
+.sev{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:4px;margin-left:4px}
+.hist{font-size:11px;font-family:ui-monospace,Menlo,Consolas,monospace;width:100%;border-collapse:collapse}
+.hist td,.hist th{padding:2px 3px;border-bottom:1px solid #1c2531;text-align:right}
+.hist th{color:var(--muted);font-weight:500}
+.hist td:first-child,.hist th:first-child{text-align:left}
+.spo2big{display:flex;gap:8px;margin-bottom:8px}
+.spo2big div{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 7px}
+.spo2big .k{font-size:10.5px;color:var(--muted)}
+.spo2big .v{font-size:22px;font-weight:800;font-family:ui-monospace,Menlo,Consolas,monospace}
+.note{font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.35}
+</style>
+</head>
+<body>
+<div id="app">
+<main id="left">
+  <div class="topbar">
+    <div>
+      <h1>🫁 Mekanik Ventilatör Eğitim Simülatörü</h1>
+      <div class="sub">Yoğun bakıma yeni başlayan hekimler için interaktif arayüz demosu · 10 marka · 190+ mod (BiPAP, SBT dahil) · 30 klinik senaryo · acil olay (DOPE) pratiği · canlı kan gazı</div>
+    </div>
+    <div class="disc">⚠ Yalnızca eğitim amaçlıdır. Arayüzler temsili simülasyondur; gerçek cihaz ekranlarının birebir kopyası değildir. Marka/model adları referans amaçlıdır. Klinik karar için kullanılamaz.</div>
+  </div>
+
+  <nav id="brandTabs"></nav>
+  <div id="modelTabs"></div>
+
+  <div class="trainer" id="trainer">
+    <label>Senaryo
+      <select id="scenSel"></select></label>
+    <label>Cinsiyet
+      <select id="sexSel"><option value="M">Erkek</option><option value="F">Kadın</option></select></label>
+    <label>Boy (cm) <input type="number" id="hgt" min="140" max="210" value="175"></label>
+    <label title="Hastanın kendi solunum eforu (dakikadaki efor sayısı). 0 = sedatize/paralize">Hasta eforu <input type="range" id="effRate" min="0" max="35" value="0"><span id="effRateV">0/dk</span></label>
+    <label title="İnspiratuvar kas basıncı (Pmus)">Efor gücü <input type="range" id="effAmp" min="0" max="15" value="0"><span id="effAmpV">0</span></label>
+    <button class="tbtn primary" id="btnProt" title="Senaryoya uygun, akciğer koruyucu başlangıç ayarlarını uygular">✔ Önerilen başlangıç ayarı</button>
+    <button class="tbtn" id="btnPause">⏸ Duraklat</button>
+    <button class="tbtn" id="btnReset">↺ Sıfırla</button>
+    <div class="goal" id="goal"></div>
+    <div class="evrow" id="evRow"></div>
+  </div>
+
+  <section class="device" id="device">
+    <div class="dv-head">
+      <div class="dv-brand" id="dvBrand"></div>
+      <div class="dv-mode" id="dvMode"></div>
+      <div class="dv-pt" id="dvPt"></div>
+      <div class="dv-alarms" id="dvAlarms"></div>
+      <div class="dv-clock" id="dvClock">00:00</div>
+    </div>
+    <div class="dv-modes" id="dvModes"></div>
+    <div class="dv-settings top" id="dvSetTop"></div>
+    <div class="dv-body">
+      <div class="dv-waves"><canvas id="cvWave"></canvas></div>
+      <div class="dv-side">
+        <div class="dv-nums" id="dvNums"></div>
+        <div class="loopbox"><span class="ttl" id="loopTtl">P-V döngüsü</span><button class="sw" id="loopSw">P-V / F-V</button><canvas id="cvLoop"></canvas></div>
+        <div class="loopbox" id="lungBox" style="display:none"><span class="ttl">Dynamic Lung (temsili)</span><canvas id="cvLung"></canvas></div>
+      </div>
+    </div>
+    <div class="dv-settings" id="dvSetBot"></div>
+    <div class="dv-tools">
+      <button id="btnIH" title="Bir sonraki nefesin sonunda 1,5 sn inspiratuvar tutma: Pplat (alveolar basınç) ölçülür">⏸ İnsp. Hold (Pplat)</button>
+      <button id="btnEH" title="Bir sonraki nefesten önce 1,5 sn ekspiratuvar tutma: Total PEEP ve auto-PEEP ölçülür">⏸ Eksp. Hold (auto-PEEP)</button>
+      <button id="btnFreeze" title="Eğrileri dondur (simülasyon devam eder)">❄ Eğriyi dondur</button>
+      <span class="info" id="dvInfo"></span>
+    </div>
+    <div class="dv-pop hidden" id="dvPop"></div>
+  </section>
+
+  <section class="edu" id="edu"></section>
+</main>
+
+<aside id="abg">
+  <h2>🩸 Arteriyel Kan Gazı</h2>
+  <div class="meta" id="abgMeta">Simülasyon başlıyor…</div>
+  <div class="spo2big">
+    <div><div class="k">SpO₂ (%)</div><div class="v" id="spo2">--</div></div>
+    <div><div class="k">EtCO₂ (mmHg)</div><div class="v" id="etco2">--</div></div>
+  </div>
+  <table class="abgt" id="abgTable"></table>
+  <div class="abgbox"><h5>Yorum</h5><div id="abgInterp">—</div></div>
+  <div class="abgbox"><h5>Ne yapmalı? (öneriler)</h5><ul id="abgSugg"><li>—</li></ul></div>
+  <div style="margin-top:10px;display:flex;gap:6px">
+    <button class="tbtn primary" id="btnABG" style="flex:1">🧪 Kan gazı örneği al</button>
+  </div>
+  <div class="abgbox"><h5>Kan gazı geçmişi</h5>
+    <table class="hist" id="histT"><tr><th>Süre</th><th>pH</th><th>PaCO₂</th><th>PaO₂</th><th>HCO₃</th><th>Ayar</th></tr></table>
+  </div>
+  <div class="abgbox"><h5>Sistematik okuma (5 adım)</h5>
+    <ol style="margin:0;padding-left:16px">
+      <li>pH: asidemi (&lt;7,35) / alkalemi (&gt;7,45)?</li>
+      <li>PaCO₂ pH ile aynı yönde mi? → solunumsal</li>
+      <li>HCO₃⁻ pH ile aynı yönde mi? → metabolik</li>
+      <li>Kompanzasyon beklenen düzeyde mi? (Winter: 1,5×HCO₃+8±2)</li>
+      <li>Oksijenasyon: PaO₂/FiO₂ ve A-a gradyanı</li>
+    </ol>
+  </div>
+  <div class="note">Model, alveolar ventilasyon (VA = MV − f×VD), alveolar gaz denklemi, şant–karışım modeli ve Henderson–Hasselbalch eşitliğine dayanır. Zaman hızlandırılmıştır: gerçekte ayar değişikliğinden sonra kan gazının dengelenmesi ~15–20 dk sürer; burada ~15–30 sn.</div>
+</aside>
+</div>
+
+<script>
+"use strict";
+/* ===================== YARDIMCILAR ===================== */
+const $ = s => document.querySelector(s);
+const clamp = (x,a,b) => Math.max(a, Math.min(b, x));
+const fmt = (x,d=0) => (x==null||!isFinite(x)) ? '--' : x.toFixed(d).replace('.', ',');
+
+/* ===================== PARAMETRE SÖZLÜĞÜ ===================== */
+const PARAM = {
+  vt:   {ad:'Tidal volüm', u:'mL', min:200, max:1000, step:10, d:0, tip:'Hedef 6 mL/kg <b>İDEAL</b> vücut ağırlığı (İVA). İVA boy ve cinsiyetten hesaplanır, gerçek kilodan değil! ARDS\'de 4–8 mL/kg, Pplat ≤30 cmH₂O.'},
+  rr:   {ad:'Solunum sayısı', u:'/dk', min:4, max:40, step:1, d:0, tip:'Dakika ventilasyonu = Vt × RR. PaCO₂\'yi ayarlamanın ana aracı (PaCO₂ yeni ≈ PaCO₂ eski × MV eski / MV yeni). Obstrüktif hastada yüksek RR ekspirasyon süresini kısaltır → auto-PEEP.'},
+  ti:   {ad:'İnspirasyon süresi', u:'s', min:0.4, max:3, step:0.05, d:2, tip:'Erişkinde genellikle 0,8–1,2 s. I:E oranını belirler (normal 1:2). Uzun Ti ortalama hava yolu basıncını ve oksijenasyonu artırır ama ekspirasyon süresini kısaltır.'},
+  peep: {ad:'PEEP', u:'cmH₂O', min:0, max:24, step:1, d:0, tip:'Ekspirasyon sonu pozitif basınç: alveol kollapsını önler, şantı azaltır, oksijenasyonu artırır. ARDS\'de PEEP/FiO₂ tablosu kullanılır. Yüksek PEEP venöz dönüşü azaltıp hipotansiyon yapabilir.'},
+  fio2: {ad:'FiO₂', u:'%', min:21, max:100, step:1, d:0, tip:'İnspire edilen O₂ oranı. Hedef SpO₂ %92–96 (KOAH\'ta %88–92). Gereksiz yüksek FiO₂ (hiperoksi) zararlıdır; PaO₂ yüksekse FiO₂\'yi azaltın.'},
+  pinsp:{ad:'İnspiratuvar basınç (PEEP üzeri)', u:'cmH₂O', min:4, max:40, step:1, d:0, tip:'Basınç kontrollü nefeste verilen basınç. Vt ≈ Kompliyans × ΔP. Pplat\'ı ≤30 cmH₂O ve driving pressure\'ı ≤15 cmH₂O tutmaya çalışın.'},
+  ps:   {ad:'Basınç desteği (PEEP üzeri)', u:'cmH₂O', min:0, max:30, step:1, d:0, tip:'Spontan nefeslere verilen destek. 5–8 cmH₂O düzeyi spontan solunum denemesi (SBT) için kullanılır. Yüksek PS → büyük Vt, düşük RR.'},
+  ets:  {ad:'Ekspiratuvar tetik (ETS)', u:'%', min:5, max:70, step:5, d:0, tip:'Akım, tepe akımın bu yüzdesine düşünce inspirasyon biter. KOAH\'ta yüksek ETS (%40–50) inspirasyonu kısaltıp ekspirasyona zaman bırakır.'},
+  mvpct:{ad:'%MinVol', u:'%', min:25, max:250, step:5, d:0, tip:'%100 = 0,1 L/kg İVA/dk hedef dakika ventilasyonu. Ateş, sepsis, metabolik asidozda artırılır (ör. %150–200).'},
+  phigh:{ad:'P yüksek', u:'cmH₂O', min:10, max:40, step:1, d:0, tip:'APRV\'de alveolleri açık tutan yüksek basınç seviyesi (genellikle önceki Pplat düzeyinde, ≤30).'},
+  plow: {ad:'P düşük', u:'cmH₂O', min:0, max:10, step:1, d:0, tip:'Salınım fazındaki basınç; genellikle 0. Kısa Tlow sayesinde intrinsik PEEP oluşur ve alveoller kapanmaz.'},
+  thigh:{ad:'T yüksek', u:'s', min:2, max:8, step:0.1, d:1, tip:'Yüksek basınçta kalma süresi (genellikle 4–6 s).'},
+  tlow: {ad:'T düşük', u:'s', min:0.2, max:1.5, step:0.05, d:2, tip:'Salınım süresi (genellikle 0,4–0,8 s). Ekspiratuvar akım tepe değerinin ~%50–75\'ine inince salınım bitmelidir — aşağıdaki bilgi satırında bu oran gösterilir.'},
+  pav:  {ad:'Orantılı destek', u:'%', min:5, max:95, step:5, d:0, tip:'Destek, hastanın anlık eforuyla <b>orantılıdır</b>: hasta çok çekerse çok, az çekerse az destek alır. Kas eforunun yüzde kaçını cihazın karşılayacağını belirler (PAV+ için genellikle %50–70). Efor yoksa destek de yoktur!'},
+  hfflow:{ad:'Akım (High-flow)', u:'L/dk', min:10, max:60, step:5, d:0, tip:'Isıtılmış nemlendirilmiş yüksek akım O₂. Akım arttıkça hafif PEEP etkisi (~1 cmH₂O / 10 L/dk) ve üst hava yolu ölü boşluk yıkaması olur. <b>Mekanik nefes vermez</b>: apneik hastada ventilasyon sağlamaz.'},
+  sbtdur:{ad:'SBT süresi', u:'dk', min:30, max:120, step:30, d:0, tip:'Spontan solunum denemesi genellikle 30–120 dk sürer (ilk SBT için 30 dk çoğu hastada yeterlidir). Bu demoda zaman hızlandırılmıştır: 1 dk ≈ 2 sn.'},
+  pmax: {ad:'Basınç limiti (alarm)', u:'cmH₂O', min:20, max:60, step:1, d:0, tip:'Hava yolu basıncı bu değere ulaşırsa inspirasyon sonlandırılır. Volüm modunda bu durumda ayarlanan Vt VERİLEMEZ — alarmı ciddiye alın (tıkaç, bronkospazm, pnömotoraks, tüp kıvrılması?).'}
+};
+
+/* ===================== MOD TİPLERİ ===================== */
+const TYPE = {
+  VC:  {set:['vt','rr','ti','peep','fio2','pmax'], ad:'Volüm kontrollü (A/C)',
+        txt:'Ayarlanan <b>Vt sabit akımla</b> verilir; hava yolu basıncı hastanın kompliyans ve rezistansına göre <b>değişkendir</b>. Hasta tetiklese bile her nefes tam mandatuar nefestir. İnspirasyon sonunda kısa bir duraklama (pause) vardır → <b>Pplat</b> ölçülür. <br><b>Ppeak − Pplat</b> = rezistans sorunu (sekresyon, bronkospazm, tüp), <b>Pplat − PEEP</b> (driving pressure) = kompliyans sorunu (ARDS, ödem, pnömotoraks).'},
+  PC:  {set:['pinsp','rr','ti','peep','fio2','pmax'], ad:'Basınç kontrollü (A/C)',
+        txt:'Ayarlanan basınç Ti süresince sabit tutulur; akım <b>azalan (decelerating)</b> paterndedir. <b>Tidal volüm değişkendir</b>: kompliyans düşer veya rezistans artarsa Vt azalır. Bu nedenle VTe ve dakika hacmi alarmlarını yakından izleyin. Akım Ti bitmeden sıfıra iniyorsa Ti gereğinden uzundur.'},
+  PRVC:{set:['vt','rr','ti','peep','fio2','pmax'], ad:'Basınç regüle volüm kontrol (çift kontrol)',
+        txt:'Cihaz, hedef Vt\'ye ulaşmak için inspiratuvar basıncı <b>nefesten nefese</b> (en fazla ~3 cmH₂O) ayarlar. Basınç kontrollü akımın konforunu hacim garantisiyle birleştirir. Dikkat: hasta güçlü efor yaparsa cihaz desteği azaltır; hava açlığı olan hastada bu bir tuzaktır. Markaya göre adı: PRVC, VC+, APVcmv, PCV-VG, AutoFlow.'},
+  SIMV:{set:['vt','rr','ti','ps','peep','fio2','pmax'], ad:'SIMV + basınç desteği',
+        txt:'Ayarlanan sayıda <b>zorunlu</b> nefes hastanın eforuyla senkronize verilir; aradaki <b>spontan</b> nefesler PS ile desteklenir. Spontan nefeslerin Vt\'si hastanın eforuna bağlıdır. Weaning\'de tarihsel olarak kullanılmıştır; güncel kanıtlar PS veya SBT ile weaning\'i destekler. (Hasta eforunu açarak spontan nefesleri görün.)'},
+  PS:  {set:['ps','ets','peep','fio2','pmax'], ad:'CPAP / Basınç destek (spontan)',
+        txt:'Her nefesi <b>hasta başlatır ve sonlandırır</b>; cihaz yalnızca tetiklenen nefese PS kadar destek verir. İnspirasyon, akım tepe akımın ETS yüzdesine düşünce biter. Solunum dürtüsü yoksa <b>APNE</b> alarmı ve yedek ventilasyon devreye girer — eğitmen panelinden hasta eforunu 0 yapıp deneyin. <i>NAVA ve PAV+ gibi proaktif modlar bu demoda PS benzeri simüle edilir.</i>'},
+  VS:  {set:['vt','ets','peep','fio2','pmax'], ad:'Volüm destek (spontan)',
+        txt:'Spontan, hasta tetiklemeli ve akım döngülü nefes; destek basıncı hedef Vt\'ye ulaşmak için cihaz tarafından <b>otomatik</b> ayarlanır (PS\'nin volüm hedefli versiyonu). Hasta eforu artarsa destek azalır — otomatik weaning etkisi.'},
+  ASV: {set:['mvpct','peep','fio2','pmax'], ad:'Adaptif (kapalı döngü) ventilasyon',
+        txt:'Hedef dakika ventilasyonu = <b>%MinVol × 0,1 L/kg İVA/dk</b>. Cihaz, solunum mekaniğine (RC zaman sabiti) göre Otis eşitliğiyle solunum işini en aza indiren <b>frekansı ve Vt\'yi kendisi seçer</b>, basıncı nefesten nefese ayarlar. Klinisyen yalnızca %MinVol, PEEP ve FiO₂ girer. Obstrüktif hastada düşük frekans/yüksek Vt, restriktif hastada yüksek frekans/düşük Vt seçtiğini senaryoları değiştirerek görün.'},
+  IASV:{set:['mvpct','peep','fio2','pmax'], auto:['mvpct','peep','fio2'], ad:'Tam kapalı döngü (ventilasyon + oksijenasyon)',
+        txt:'ASV\'ye ek olarak <b>EtCO₂/PaCO₂</b> ile %MinVol\'ü, <b>SpO₂</b> ile PEEP ve FiO₂\'yi otomatik ayarlar. Bu demoda kapalı döngü ~5 saniyede bir düzeltme yapar: kesik çerçeveli "Auto" ayarları izleyin. Gerçek cihazda hedef aralıklar klinisyen tarafından belirlenir.'},
+  CPAP:{set:['peep','fio2','pmax'], ad:'CPAP (destek yok)',
+        txt:'Sürekli pozitif hava yolu basıncı: hasta tamamen kendi soluyor, cihaz sadece PEEP/CPAP seviyesini koruyor; inspiratuvar destek yok. Spontan solunum denemesinde (SBT) "CPAP 5, PS 0" şeklinde kullanılabilir. Tidal volüm tamamen hastanın eforuna ve akciğer mekaniğine bağlıdır.'},
+  MMV: {set:['vt','rr','ps','peep','fio2','pmax'], ad:'Zorunlu dakika ventilasyonu (MMV)',
+        txt:'Hedef dakika ventilasyonu = <b>VT × RR</b>. Hasta spontan olarak (PS ile) bu hedefi karşılıyorsa cihaz zorunlu nefes vermez; spontan MV hedefin altına düşerse eksik kalan kısmı zorunlu nefeslerle tamamlar. Hasta eforunu azaltıp zorunlu nefeslerin devreye girdiğini izleyin.'},
+  PAV: {set:['pav','peep','fio2','pmax'], ad:'Orantılı destek (PAV+ / NAVA / PPS)',
+        txt:'Proaktif modlar: destek, hastanın <b>anlık solunum eforuyla orantılı</b> verilir (PAV+: akım ve hacme göre; NAVA: diyafram EMG\'si Edi\'ye göre; PPS: akım/hacim yardımı). Hasta nefesin süresini, derinliğini ve frekansını kendisi belirler → daha iyi senkroni. <b>Efor yoksa destek yoktur</b>: sedatize/apneik hastada kullanılmaz (apne → yedek ventilasyon).'},
+  AUTO:{set:['vt','rr','ti','peep','fio2','pmax'], ad:'Otomatik kontrol ↔ destek geçişi',
+        txt:'Hasta tetiklemiyorsa cihaz kontrol modunda (PRVC/PC) çalışır. Hasta tetiklemeye başladığında otomatik olarak destek moduna (VS/PS) geçer; hasta belirli bir apne süresi boyunca tetiklemezse tekrar kontrol moduna döner. Sedasyon azaltılan hastada weaning\'i kolaylaştırır. Eğitmen panelinden hasta eforunu açıp kapatarak geçişi izleyin.'},
+  SMART:{set:['ps','peep','fio2','pmax'], auto:['ps'], ad:'Bilgi tabanlı otomatik weaning (SmartCare/PS)',
+        txt:'Cihaz, hastayı "solunum konfor bölgesinde" (yaklaşık RR 15–30/dk, Vt yeterli, EtCO₂ sınırın altında) tutacak şekilde PS\'yi <b>otomatik</b> ayarlar ve hasta stabilken desteği kademeli azaltır. En düşük destek düzeyinde başarılıysa "ekstübasyona hazır olabilir" mesajı verir. Bu demoda düzeltme ~6 sn\'de bir yapılır.'},
+  NIV: {set:['ps','peep','rr','fio2','pmax'], ad:'Non-invaziv ventilasyon (maske/helmet)',
+        txt:'Maske veya helmet ile, entübasyonsuz pozitif basınçlı ventilasyon. IPAP = PEEP (EPAP) + PS. Hasta tetiklemezse yedek frekansla (S/T) nefes verilir. <b>Kaçak</b> beklenir: cihaz kaçağı kompanse eder; VTi > VTe farkı kaçağı gösterir. KOAH alevlenmesi ve kardiyojenik ödemde ilk seçenektir; ağır hipoksemik ARDS\'de geç entübasyon riskine dikkat.'},
+  HFOT:{set:['hfflow','fio2'], ad:'Yüksek akım oksijen tedavisi',
+        txt:'Mekanik ventilasyon değildir: ısıtılmış-nemlendirilmiş yüksek akım O₂ verilir. FiO₂\'yi güvenilir şekilde sağlar, küçük bir PEEP etkisi ve nazofarinks ölü boşluk yıkaması yapar. Hasta kendi solur; <b>apne veya hipoventilasyonda koruma sağlamaz</b>. ROX indeksi (SpO₂/FiO₂ / RR) ≥4,88 başarıyı öngörür.'},
+  NIVS:{set:['ps','peep','fio2','pmax'], ad:'BiPAP – S (spontan) modu',
+        txt:'Non-invaziv iki seviyeli pozitif basınç: hasta her nefeste tetikler, cihaz IPAP verir, ekspirasyonda EPAP\'a iner. <b>Yedek frekans yoktur</b>: hasta solumayı bırakırsa yalnızca apne alarmı verilir. Uyanık, solunum dürtüsü sağlam hastada kullanılır. Hasta eforunu 0 yapıp riski görün.'},
+  NIVT:{set:['ps','peep','rr','ti','fio2','pmax'], ad:'BiPAP – T (zamanlı) modu',
+        txt:'Tüm nefesler ayarlanan frekans ve Ti ile cihaz tarafından verilir; hasta eforu nefes başlatmaz. Solunum dürtüsü çok zayıf (nöromüsküler hastalık, OHS) hastalarda kullanılır. Hasta eforu varsa <b>asenkroni</b> olabilir.'},
+  AVAPS:{set:['vt','peep','rr','fio2','pmax'], ad:'Hacim garantili NIV (AVAPS / iVAPS tipi)',
+        txt:'BiPAP S/T gibi çalışır, ancak IPAP nefesten nefese otomatik ayarlanarak <b>hedef tidal volüm</b> sağlanır (IPAP min–max aralığında). Obezite hipoventilasyon sendromu ve KOAH\'ta hiperkapniyi daha güvenilir düzeltir. Adı markaya göre değişir: AVAPS, iVAPS, VTV, VG.'},
+  SBT: {set:['ps','peep','fio2','sbtdur'], ad:'Spontan solunum denemesi (SBT)',
+        txt:'Weaning\'in en önemli adımı. Ön koşullar: altta yatan neden düzelmiş, FiO₂ ≤%40–50, PEEP ≤5–8, hemodinami stabil, uyanık/öksürüyor. Deneme: <b>PS 5–8 / PEEP 5</b> veya <b>CPAP / T-tüp</b> ile 30–120 dk. <b>Başarısızlık kriterleri:</b> RR &gt;35, SpO₂ &lt;%90, RSBI &gt;105, Vt &lt;5 mL/kg, pH &lt;7,32 veya PaCO₂ artışı &gt;10 mmHg, ajitasyon, terleme, taşikardi. Başarısızsa tam desteğe dönülür, neden araştırılır, 24 saat sonra tekrar denenir.'},
+  APRV:{set:['phigh','plow','thigh','tlow','fio2','pmax'], ad:'APRV (hava yolu basıncı salınımlı)',
+        txt:'Uzun süreli yüksek basınç (Phigh/Thigh) alveolleri açık tutar, kısa salınım (Tlow) CO₂ atılımını sağlar. Tlow kısa tutulduğu için ekspirasyon tamamlanmaz → <b>istemli intrinsik PEEP</b>. Tlow, ekspiratuvar akım tepe akımın ~%50–75\'ine inince bitecek şekilde ayarlanır. Gerçekte hasta tüm döngü boyunca spontan solur (bu demoda sadeleştirilmiştir).'}
+};
+
+/* ===================== MARKALAR ===================== */
+const BRANDS = [
+ {id:'drager', name:'Dräger', country:'Almanya', models:['Evita V800','Evita V600','Evita V500','Savina 300'],
+  theme:{dbg:'#0c1a2b',dscr:'#06101b',dpanel:'#14283f',dacc:'#ffcf00',dtext:'#eaf1f8',dmuted:'#8ba3bd',cp:'#ffcf00',cf:'#38c8f5',cv:'#8ee07f',dline:'#24405e',drad:'8px'},
+  layout:'bottom', knob:true, pinspAbs:true, confirm:'Döner düğme ile onayla',
+  labels:{vt:'VT',rr:'RR',ti:'Ti',peep:'PEEP',fio2:'FiO2',pinsp:'Pinsp',ps:'ΔPsupp',ets:'Insp. term.',pmax:'Pmax',phigh:'Phigh',plow:'Plow',thigh:'Thigh',tlow:'Tlow'},
+  modes:[{n:'VC-CMV',t:'VC'},{n:'VC-AC',t:'VC'},{n:'VC-AC AutoFlow',t:'PRVC'},{n:'VC-SIMV',t:'SIMV'},{n:'VC-SIMV AutoFlow',t:'SIMV',m:'PRVC'},{n:'VC-MMV',t:'MMV'},{n:'PC-CMV',t:'PC'},{n:'PC-AC',t:'PC'},{n:'PC-SIMV',t:'SIMV',m:'PC'},{n:'PC-PSV',t:'PC',note:'PC-PSV: Basınç destekli nefesler; hasta tetiklemezse ayarlanan frekansta yedek nefes verilir. Bu demoda PC-AC gibi simüle edilir.'},{n:'PC-BIPAP',t:'PC',note:'PC-BIPAP: İki basınç seviyesi arasında zaman döngülü geçiş; hasta her iki seviyede de spontan soluyabilir. Bu demoda PC-AC gibi simüle edilir.'},{n:'PC-APRV',t:'APRV'},{n:'SPN-CPAP',t:'CPAP'},{n:'SPN-CPAP/PS',t:'PS'},{n:'SPN-CPAP/VS',t:'VS'},{n:'SPN-PPS',t:'PAV',lbl:{pav:'PPS destek %'},note:'SPN-PPS (Proportional Pressure Support): Destek, hastanın akım (FlowAssist) ve hacmine (VolAssist) orantılı verilir. Bu demoda tek bir "% destek" ile temsil edilir.'},{n:'SmartCare/PS',t:'SMART'},{n:'NIV (maske, CPAP/PS)',t:'NIV'},{n:'O2 tedavisi (HFOT)',t:'HFOT'}],
+  info:'Dräger, Evita serisi (V800/V600/V500) ve Savina serisiyle yoğun bakımda en yaygın markalardan biridir. Ayarlar ekrandan seçilir, <b>döner düğme (rotary knob)</b> ile değiştirilir ve düğmeye basılarak onaylanır. <b>AutoFlow</b>, volüm modlarını basınç regüle (PRVC benzeri) hale getiren ek fonksiyondur. <b>SmartCare/PS</b> bilgi tabanlı otomatik weaning sistemidir.',
+  pearl:'⚠ Dräger\'de PC modlarında <b>Pinsp MUTLAK basınçtır (PEEP dahil)</b>. Servo, Hamilton ve birçok başka markada ise basınç "PEEP üzeri" girilir. Cihaz değiştirirken en sık yapılan hatalardan biridir: Pinsp 25 / PEEP 10 Dräger\'de ΔP = 15 demektir!',
+  modelNotes:{'Evita V800':'Platformun üst modeli; geniş dokunmatik ekran, gelişmiş akciğer koruyucu izlem araçları.','Evita V600':'V800 ile aynı yazılım platformu; daha kompakt kasa.','Evita V500':'Evita Infinity V500 — Türkiye\'de çok yaygın, önceki nesil yoğun bakım ventilatörü.','Savina 300':'Türbin tabanlı; merkezi hava kaynağı gerektirmez. Yoğun bakım, ara bakım ve hastane içi transfer için kompakt seçenek.'}},
+ {id:'maquet', name:'Getinge / Maquet', country:'İsveç', models:['Servo-U','Servo-n','Servo-air','Servo-i'],
+  theme:{dbg:'#111214',dscr:'#000000',dpanel:'#1d2024',dacc:'#4fc3f7',dtext:'#f1f3f5',dmuted:'#9aa3ad',cp:'#ffd54f',cf:'#4dd0e1',cv:'#b39ddb',dline:'#2f343a',drad:'12px'},
+  layout:'bottom', knob:false, confirm:'Kabul et',
+  labels:{vt:'Tidal volüm',rr:'Solunum sayısı',ti:'Ti',peep:'PEEP',fio2:'O2 kons.',pinsp:'PC üzeri PEEP',ps:'PS üzeri PEEP',ets:'Eksp. tetik',pmax:'Üst basınç limiti',mvpct:'%MinVol',phigh:'P yüksek',plow:'PEEP',thigh:'T yüksek',tlow:'T PEEP'},
+  modes:[{n:'PC',t:'PC'},{n:'VC',t:'VC'},{n:'PRVC',t:'PRVC'},{n:'SIMV (VC) + PS',t:'SIMV'},{n:'SIMV (PC) + PS',t:'SIMV',m:'PC'},{n:'SIMV (PRVC) + PS',t:'SIMV',m:'PRVC'},{n:'PS/CPAP',t:'PS'},{n:'Volume Support',t:'VS'},{n:'Bi-Vent/APRV',t:'APRV'},{n:'NAVA',t:'PAV',lbl:{pav:'NAVA seviyesi*'},note:'NAVA: Diyafram elektriksel aktivitesi (Edi) özel nazogastrik kateterle ölçülür ve destek Edi ile orantılı verilir (cmH₂O/µV). Bu demoda Edi yerine hasta eforu kullanılır ve seviye "% destek" olarak temsil edilir.'},{n:'Automode PC ↔ PS',t:'AUTO',m:'PC',note:'Automode: hasta tetiklemeye başlayınca kontrol modundan (PC) destek moduna (PS) geçer; apne süresi dolarsa kontrol moduna döner.'},{n:'Automode PRVC ↔ VS',t:'AUTO',note:'Automode: hasta tetiklemeye başlayınca PRVC\'den Volume Support\'a geçer; apne süresi dolarsa PRVC\'ye döner.'},{n:'Automode VC ↔ VS',t:'AUTO',note:'VC ↔ VS Automode; bu demoda PRVC ↔ VS ile aynı mantıkla simüle edilir.'},{n:'NIV PC',t:'NIV'},{n:'NIV PS',t:'NIV'},{n:'NIV NAVA',t:'PAV',lbl:{pav:'NAVA seviyesi*'}},{n:'High Flow',t:'HFOT'}],
+  info:'Servo serisi; dokunmatik ekranlı, mod ve ayarların "doğrudan erişim" çubuğundan değiştirildiği bir yapıya sahiptir. <b>NAVA</b> (nöral olarak ayarlanan ventilatör desteği) ve <b>Edi</b> izlemi Servo\'ya özgü öne çıkan özelliklerdir. Open Lung Tool ile recruitment/PEEP titrasyonu izlenebilir.',
+  pearl:'Servo\'da basınçlar <b>PEEP üzeri</b> girilir ("PC üzeri PEEP", "PS üzeri PEEP"). Dräger\'den gelen hekimlerin dikkat etmesi gereken farktır.',
+  modelNotes:{'Servo-U':'Yetişkin, pediatrik ve neonatal; NAVA ve Edi izlem desteği. Kullanıcı arayüzü rehberli iş akışları içerir.','Servo-n':'Neonatal odaklı model; NAVA ve non-invaziv NAVA desteği.','Servo-air':'Türbin/blower tabanlı, duvar havası gerektirmez; ara bakım ve transfer için uygundur.','Servo-i':'Önceki nesil, hâlâ birçok yoğun bakımda kullanılan yaygın model.'}},
+ {id:'hamilton', name:'Hamilton Medical', country:'İsviçre', models:['HAMILTON-C6','HAMILTON-C3','HAMILTON-C1','HAMILTON-G5'],
+  theme:{dbg:'#1a1d22',dscr:'#0c0e11',dpanel:'#262a31',dacc:'#29b6f6',dtext:'#eef2f6',dmuted:'#9aa4b0',cp:'#ffffff',cf:'#ffb300',cv:'#66bb6a',dline:'#373d46',drad:'6px'},
+  layout:'bottom', knob:true, lung:true, confirm:'Onayla',
+  labels:{vt:'Vt',rr:'Rate',ti:'TI',peep:'PEEP/CPAP',fio2:'Oxygen',pinsp:'Pcontrol',ps:'Psupport',ets:'ETS',pmax:'Pmax',mvpct:'%MinVol',phigh:'P high',plow:'P low',thigh:'T high',tlow:'T low'},
+  modes:[{n:'(S)CMV',t:'VC'},{n:'P-CMV',t:'PC'},{n:'APVcmv',t:'PRVC'},{n:'SIMV',t:'SIMV'},{n:'P-SIMV',t:'SIMV',m:'PC'},{n:'APVsimv',t:'SIMV',m:'PRVC'},{n:'SPONT',t:'PS'},{n:'DuoPAP',t:'PC',note:'DuoPAP: İki CPAP seviyesi arasında zaman döngülü geçiş; spontan nefesler her iki seviyede desteklenebilir. Bu demoda P-CMV gibi simüle edilir.'},{n:'APRV',t:'APRV'},{n:'ASV',t:'ASV'},{n:'INTELLiVENT-ASV',t:'IASV',note:'INTELLiVENT-ASV yalnızca belirli modellerde/opsiyonlarda bulunur (ör. C6, G5).'},{n:'NIV',t:'NIV'},{n:'NIV-ST',t:'NIV',note:'NIV-ST: Spontan/zamanlı; hasta tetiklemezse yedek frekansla nefes verilir.'},{n:'HiFlowO2',t:'HFOT'}],
+  info:'Hamilton, <b>ASV</b> (Adaptive Support Ventilation) ve <b>INTELLiVENT-ASV</b> kapalı döngü modlarıyla öne çıkar. Ekrandaki <b>Dynamic Lung</b> paneli kompliyans, rezistans ve hasta tetiklemesini görsel bir akciğer modeliyle gösterir (sağ altta temsili olarak çizildi). P/V Tool ile alt/üst inflasyon noktaları değerlendirilebilir.',
+  pearl:'ASV modunda klinisyen frekans ve Vt girmez! Sadece %MinVol, PEEP ve FiO₂ girilir; cihaz akciğer mekaniğine göre en uygun kombinasyonu seçer. Hedef Vt ve frekansı bilgi satırında izleyin.',
+  modelNotes:{'HAMILTON-C6':'Üst segment yoğun bakım ventilatörü; INTELLiVENT-ASV, gelişmiş izlem (ör. özofagus basıncı) seçenekleri.','HAMILTON-C3':'Kompakt yoğun bakım ventilatörü; türbin tabanlı, ASV mevcut.','HAMILTON-C1':'Çok kompakt; yoğun bakım, acil ve transfer için. ASV desteği.','HAMILTON-G5':'Önceki nesil üst segment model; INTELLiVENT-ASV desteği.'}},
+ {id:'pb', name:'Medtronic / Puritan Bennett', country:'İrlanda / ABD', models:['PB980','PB840'],
+  theme:{dbg:'#d9e1ea',dscr:'#0f1b2b',dpanel:'#f4f7fa',dacc:'#0063be',dtext:'#14263a',dmuted:'#4d6177',cp:'#ffd54f',cf:'#4fc3f7',cv:'#81c784',dline:'#b4c3d3',drad:'4px'},
+  layout:'top', knob:true, confirm:'ACCEPT (Onayla)',
+  labels:{vt:'VT',rr:'f',ti:'TI',peep:'PEEP',fio2:'O2',pinsp:'PI',ps:'PSUPP',ets:'ESENS',pmax:'↑2PPEAK',phigh:'PEEP H',plow:'PEEP L',thigh:'TH',tlow:'TL'},
+  modes:[{n:'A/C VC',t:'VC'},{n:'A/C PC',t:'PC'},{n:'A/C VC+',t:'PRVC'},{n:'SIMV VC',t:'SIMV'},{n:'SIMV PC',t:'SIMV',m:'PC'},{n:'SIMV VC+',t:'SIMV',m:'PRVC'},{n:'SPONT PS',t:'PS'},{n:'SPONT VS',t:'VS'},{n:'SPONT TC',t:'PS',note:'TC (Tube Compensation): Endotrakeal tüp direncini akıma göre hesaplayıp kompanse eder. Bu demoda PS benzeri simüle edilir.'},{n:'SPONT PAV+',t:'PAV',lbl:{pav:'% Supp'},note:'PAV+: Cihaz rezistans ve elastansı ölçerek hastanın eforuyla orantılı destek verir. Efor artınca destek de artar.'},{n:'SPONT CPAP',t:'CPAP'},{n:'BiLevel',t:'PC',note:'BiLevel: İki PEEP seviyesi arasında geçiş; spontan nefesler her iki seviyede PS ile desteklenebilir. Bu demoda A/C PC gibi simüle edilir.'},{n:'NIV',t:'NIV'}],
+  info:'PB serisi uzun yıllardır yoğun bakımların standart cihazlarındandır. Ayar değişiklikleri ekranda seçilip döner düğmeyle yapılır ve <b>ACCEPT</b> tuşuyla onaylanır; ayarlar ekranın <b>üst kısmında</b> yer alır. <b>VC+</b> (PRVC karşılığı), <b>PAV+</b> (orantılı destek) ve <b>Leak Sync</b> öne çıkan özelliklerdir.',
+  pearl:'PB\'de mod "Mod + Zorunlu tip + Spontan tip" şeklinde kurulur (ör. A/C + VC+). Akım paterni (kare/azalan) ayrıca seçilebilir; bu demoda VC kare dalga akımdır.',
+  modelNotes:{'PB980':'Güncel nesil; büyük dokunmatik ekran, rehberli ayar ekranları, PAV+ ve Leak Sync.','PB840':'Dünyada en yaygın kullanılmış yoğun bakım ventilatörlerinden; birçok yoğun bakımda hâlâ aktif.'}},
+ {id:'ge', name:'GE HealthCare', country:'ABD', models:['CARESCAPE R860'],
+  theme:{dbg:'#14161c',dscr:'#07080b',dpanel:'#21242d',dacc:'#8f7cff',dtext:'#eef0f6',dmuted:'#9aa0b2',cp:'#ffee58',cf:'#26c6da',cv:'#9ccc65',dline:'#343846',drad:'10px'},
+  layout:'bottom', knob:true, confirm:'Onayla',
+  labels:{vt:'VT',rr:'Rate',ti:'Tinsp',peep:'PEEP',fio2:'O2 %',pinsp:'Pinsp',ps:'Psupp',ets:'Exp Sens',pmax:'Pmax',phigh:'Phigh',plow:'Plow',thigh:'Thigh',tlow:'Tlow'},
+  modes:[{n:'VCV',t:'VC'},{n:'PCV',t:'PC'},{n:'PCV-VG',t:'PRVC'},{n:'SIMV-VC',t:'SIMV'},{n:'SIMV-PC',t:'SIMV',m:'PC'},{n:'SIMV-PCVG',t:'SIMV',m:'PRVC'},{n:'CPAP/PSV',t:'PS'},{n:'VS',t:'VS'},{n:'BiLevel',t:'PC'},{n:'BiLevel-VG',t:'PRVC',note:'BiLevel-VG: BiLevel\'ın hacim garantili versiyonu; bu demoda PCV-VG gibi simüle edilir.'},{n:'APRV',t:'APRV'},{n:'SBT',t:'SBT',note:'GE R860 SBT aracı: Spontan solunum denemesini (düşük PS/CPAP) zamanlayıcı ve başarısızlık kriterleriyle yürütür.'},{n:'NIV',t:'NIV'}],
+  info:'CARESCAPE R860, sade bir dokunmatik ekran ve <b>tek döner düğme (Com Wheel)</b> ile kullanılır. <b>FRC INview</b> (azot yıkama ile fonksiyonel rezidüel kapasite ölçümü), <b>SpiroDynamics</b> ve SBT aracı öğretici ve klinik açıdan öne çıkan özelliklerdir. PCV-VG, PRVC\'nin GE adıdır.',
+  pearl:'PEEP titrasyonunda FRC INview ile PEEP artışının akciğer hacmine katkısı (recruitment vs aşırı gerilme) değerlendirilebilir. Bu demoda ARDS senaryosunda PEEP\'i artırıp Cstat ve PaO₂ değişimini izleyin.',
+  modelNotes:{'CARESCAPE R860':'Yoğun bakım ventilatörü; FRC INview, SpiroDynamics, entegre gaz değişimi modülü seçenekleri.'}},
+ {id:'mindray', name:'Mindray', country:'Çin', models:['SV300','SV600','SV800'],
+  theme:{dbg:'#0a1830',dscr:'#04101f',dpanel:'#12284a',dacc:'#00a0e9',dtext:'#e8f1fb',dmuted:'#8eaacb',cp:'#ffeb3b',cf:'#00e5ff',cv:'#69f0ae',dline:'#1e3d66',drad:'8px'},
+  layout:'bottom', knob:true, confirm:'Onayla',
+  labels:{vt:'TV',rr:'f',ti:'Tinsp',peep:'PEEP',fio2:'O2%',pinsp:'ΔPinsp',ps:'ΔPsupp',ets:'Exp%',pmax:'Plimit',mvpct:'%MV',phigh:'Phigh',plow:'Plow',thigh:'Thigh',tlow:'Tlow'},
+  modes:[{n:'V-A/C',t:'VC'},{n:'P-A/C',t:'PC'},{n:'PRVC',t:'PRVC'},{n:'V-SIMV',t:'SIMV'},{n:'P-SIMV',t:'SIMV',m:'PC'},{n:'PRVC-SIMV',t:'SIMV',m:'PRVC'},{n:'CPAP/PSV',t:'PS'},{n:'VS',t:'VS'},{n:'DuoLevel',t:'PC'},{n:'APRV',t:'APRV'},{n:'AMV',t:'ASV',note:'AMV (Adaptive Minute Ventilation): Mindray\'in hedef dakika ventilasyonuna dayalı kapalı döngü modu; ASV mantığına benzer.'},{n:'CPRV',t:'VC',note:'CPRV: Kardiyopulmoner resüsitasyon sırasında kullanılan acil ventilasyon modu (KPR\'de göğüs kompresyonlarıyla uyumlu kontrollü ventilasyon; tipik olarak ~10/dk). Bu demoda volüm kontrollü simüle edilir.'},{n:'NIV',t:'NIV'},{n:'HFNC (O2 tedavisi)',t:'HFOT'}],
+  info:'Mindray SV serisi, uygun maliyeti ve geniş mod seçeneğiyle Türkiye\'de ve dünyada hızla yaygınlaşmıştır. <b>AMV</b> (adaptif dakika ventilasyonu) kapalı döngü modu, KPR sırasında kullanılan <b>CPRV</b> modu, <b>IntelliCycle</b> (dalga formu takibiyle senkronizasyon), NIV ve yüksek akım O₂ tedavisi sunar.',
+  pearl:'Mindray\'de "Δ" işareti basıncın <b>PEEP üzeri</b> olduğunu gösterir (ΔPinsp, ΔPsupp). Ekrandaki etiketleri okuyarak basıncın mutlak mı göreli mi olduğunu her zaman kontrol edin.',
+  modelNotes:{'SV300':'Türbin tabanlı kompakt model; yoğun bakım ve hastane içi transfer.','SV600':'Orta segment yoğun bakım ventilatörü.','SV800':'Üst segment; gelişmiş izlem ve akciğer koruyucu araçlar.'}},
+ {id:'lowenstein', name:'Löwenstein Medical', country:'Almanya', models:['elisa 800','elisa 600','elisa 500'],
+  theme:{dbg:'#151a1f',dscr:'#090c0f',dpanel:'#222a31',dacc:'#ff5a5f',dtext:'#eff3f6',dmuted:'#9ba7b2',cp:'#ffca28',cf:'#4fc3f7',cv:'#aed581',dline:'#36414b',drad:'14px'},
+  layout:'bottom', knob:false, confirm:'Onayla',
+  labels:{vt:'VT',rr:'f',ti:'Ti',peep:'PEEP',fio2:'FiO2',pinsp:'Pinsp',ps:'PS',ets:'Exp. trigger',pmax:'Pmax'},
+  modes:[{n:'VCV',t:'VC'},{n:'aVCV',t:'VC'},{n:'PCV',t:'PC'},{n:'aPCV',t:'PC'},{n:'P-SIMV',t:'SIMV',m:'PC'},{n:'PSV',t:'PS'},{n:'CPAP',t:'CPAP'},{n:'NIV (maske/helmet)',t:'NIV'},{n:'HFOT',t:'HFOT'}],
+  info:'Löwenstein Medical elisa serisi; büyük dokunmatik ekranlı, invaziv ve non-invaziv (helmet dahil) ventilasyonu ve yüksek akım oksijen tedavisini (HFOT, tüm elisa\'larda standart) aynı cihazda sunar. <b>PEEPfinder</b> (PEEP ayarı ve elastik özellikler), <b>LEOCLAC</b> (SpO₂\'ye göre otomatik FiO₂), <b>Cuffscout</b> (kaf basıncı), volümetrik kapnometri ve transpulmoner basınç izlemi öne çıkan özelliklerdir. "a" ön eki (aPCV, aVCV) asiste (hasta tetiklemeli) kontrollü modları ifade eder.',
+  pearl:'"a" ön ekli modlarda hasta tetikleyebilir; ön eksiz kontrol modlarında (PCV/VCV) tetikleme kapalıdır veya sınırlıdır. Hasta eforunu açıp farkı düşünün: bu demoda tüm kontrol modları tetiklenebilir şekilde sadeleştirilmiştir.',
+  modelNotes:{'elisa 800':'Üst segment; çok büyük dokunmatik ekran, invaziv/NIV/HFOT.','elisa 600':'Orta segment yoğun bakım modeli.','elisa 500':'Kompakt model; ara bakım ve NIV ağırlıklı kullanım.'}},
+ {id:'nihon', name:'Nihon Kohden', country:'Japonya', models:['NKV-550'],
+  theme:{dbg:'#0f1422',dscr:'#060912',dpanel:'#1a2236',dacc:'#00c896',dtext:'#e9eef9',dmuted:'#93a0bd',cp:'#ffe082',cf:'#80deea',cv:'#a5d6a7',dline:'#2a3550',drad:'10px'},
+  layout:'top', knob:false, confirm:'Onayla',
+  labels:{vt:'VT',rr:'RR',ti:'Ti',peep:'PEEP',fio2:'FiO2',pinsp:'Pi',ps:'PS',ets:'Exp. sens',pmax:'Pmax',phigh:'Phigh',plow:'Plow',thigh:'Thigh',tlow:'Tlow'},
+  modes:[{n:'A/CMV-PC',t:'PC'},{n:'A/CMV-VC',t:'VC'},{n:'A/CMV-PRVC',t:'PRVC'},{n:'SIMV-PC-PS',t:'SIMV',m:'PC'},{n:'SIMV-VC-PS',t:'SIMV'},{n:'SIMV-PRVC-PS',t:'SIMV',m:'PRVC'},{n:'SPONT-CPAP',t:'CPAP'},{n:'SPONT-PS',t:'PS'},{n:'SPONT-VS',t:'VS'},{n:'APRV',t:'APRV'},{n:'NIV',t:'NIV'},{n:'High Flow',t:'HFOT'}],
+  info:'Nihon Kohden, hasta monitörleriyle tanınan Japon üreticidir; NKV serisi ventilatörleri ile yoğun bakım pazarında yer alır. NKV-550, invaziv/non-invaziv ventilasyon ve yüksek akım oksijen tedavisini tek cihazda sunar; monitör ekosistemiyle entegrasyon öne çıkar. 2026 yazılım güncellemesiyle non-invaziv kas basıncı izlemi (AVM) ve ayarlanabilir AdaptiveSync eklenmiştir.',
+  pearl:'Ventilatör ve hasta monitörü aynı üreticiden olduğunda trendler (SpO₂, EtCO₂, ventilasyon) tek ekranda izlenebilir. Kan gazı ile EtCO₂ arasındaki farkı (PaCO₂−EtCO₂) her zaman yorumlayın: fark büyüdükçe ölü boşluk artmıştır.',
+  modelNotes:{'NKV-550':'Yoğun bakım ventilatörü; invaziv/NIV/yüksek akım, geniş dokunmatik ekran. İnvaziv modlar: A/CMV-PC/VC/PRVC, SIMV-PC/VC/PRVC-PS, SPONT-CPAP/PS/VS, APRV.'}},
+ {id:'vyaire', name:'Vyaire Medical', country:'ABD', models:['AVEA','Vela'],
+  theme:{dbg:'#1b1b1d',dscr:'#0a0a0b',dpanel:'#29292d',dacc:'#ff9800',dtext:'#f3f3f5',dmuted:'#a3a3ad',cp:'#fff176',cf:'#4dd0e1',cv:'#aed581',dline:'#3a3a40',drad:'6px'},
+  layout:'bottom', knob:true, confirm:'Kabul',
+  labels:{vt:'Volume',rr:'Rate',ti:'Insp Time',peep:'PEEP',fio2:'%O2',pinsp:'Insp Pres',ps:'PSV',ets:'Flow cycle',pmax:'High Ppeak',phigh:'Pres High',plow:'PEEP Low',thigh:'Time High',tlow:'Time Low'},
+  modes:[{n:'Volume A/C',t:'VC'},{n:'Pressure A/C',t:'PC'},{n:'PRVC A/C',t:'PRVC'},{n:'Volume SIMV',t:'SIMV'},{n:'Pressure SIMV',t:'SIMV',m:'PC'},{n:'PRVC SIMV',t:'SIMV',m:'PRVC'},{n:'CPAP/PSV',t:'PS'},{n:'APRV/BiPhasic',t:'APRV'},{n:'NPPV',t:'NIV'}],
+  info:'Vyaire (eski CareFusion/Bird) <b>AVEA</b> ile yenidoğandan yetişkine geniş hasta yelpazesi ve özofagus basıncı gibi gelişmiş izlem seçenekleri; <b>Vela</b> ile türbin tabanlı, kompakt yoğun bakım/transfer ventilatörü sunar.',
+  pearl:'Ekranda tüm ayarlar İngilizce tam adıyla yazılır ("Insp Pres", "Flow cycle"). Hangi markayı kullanırsanız kullanın temel kavramlar aynıdır: tetikleme, hedef (basınç/hacim), döngü (zaman/akım).',
+  modelNotes:{'AVEA':'Neonatal–yetişkin; volüm garantisi, yapay hava yolu kompanzasyonu, özofagus basınç izlemi seçenekleri.','Vela':'Türbin tabanlı, duvar havası gerektirmeyen kompakt model.'}},
+ {id:'biyovent', name:'Biosys / Biyovent', country:'Türkiye', models:['Biyovent'],
+  theme:{dbg:'#0b2036',dscr:'#051322',dpanel:'#123150',dacc:'#ff3b47',dtext:'#eef4fb',dmuted:'#93acc8',cp:'#ffd54f',cf:'#40c4ff',cv:'#69f0ae',dline:'#1e4570',drad:'10px'},
+  layout:'bottom', knob:false, confirm:'Onayla',
+  labels:{vt:'Vt',rr:'f',ti:'Ti',peep:'PEEP',fio2:'FiO2',pinsp:'Pinsp',ps:'PS',ets:'ETS',pmax:'Pmax'},
+  modes:[{n:'V-CMV',t:'VC'},{n:'V-ACV',t:'VC'},{n:'V-ACV (PRVC)',t:'PRVC'},{n:'V-SIMV+PS',t:'SIMV'},{n:'V-SIMV (PRVC)+PS',t:'SIMV',m:'PRVC'},{n:'P-CMV',t:'PC'},{n:'P-ACV',t:'PC'},{n:'P-SIMV+PS',t:'SIMV',m:'PC'},{n:'P-PSV',t:'PC',note:'P-PSV: Basınç destekli nefesler, yedek frekansla; bu demoda P-ACV gibi simüle edilir.'},{n:'P-Bilevel',t:'PC'},{n:'APRV',t:'APRV'},{n:'SPN-PS',t:'PS'},{n:'SPN-VS',t:'VS'},{n:'SAV (opsiyon)',t:'ASV',note:'SAV: Solunum işini (WOB) optimize eden akıllı/adaptif mod (opsiyonel). Bu demoda ASV mantığıyla simüle edilir.'}],
+  info:'Biyovent, Biosys tarafından geliştirilen <b>yerli üretim</b> yoğun bakım ventilatörüdür. COVID-19 pandemisi döneminde (2020) Arçelik, Aselsan ve Baykar\'ın üretim desteğiyle seri üretime geçmiş ve Türkiye\'de yaygın olarak dağıtılmıştır. Basınç (P-CMV, P-ACV, P-SIMV+PS, P-PSV, P-Bilevel, APRV), volüm (V-CMV, V-ACV, PRVC, V-SIMV+PS) ve spontan (SPN-PS, SPN-VS) modlarının yanı sıra opsiyonel akıllı mod SAV sunar.',
+  pearl:'Sade arayüzlü cihazlarda da güvenlik kuralları aynıdır: entübasyondan hemen sonra Vt\'yi İVA\'ya göre ayarlayın, alarm limitlerini (Pmax, düşük MV, apne) mutlaka kontrol edin ve ilk kan gazını 20–30 dk içinde alın.',
+  modelNotes:{'Biyovent':'Yerli üretim yoğun bakım ventilatörü; temel invaziv ve non-invaziv modlar.'}}
+];
+
+/* Genel eğitim modları: BiPAP (S, S/T, T), hacim hedefli NIV ve SBT her markaya eklenir */
+const GENERIC_MODES=[
+  {n:'BiPAP S',t:'NIVS'},{n:'BiPAP S/T',t:'NIV'},{n:'BiPAP T',t:'NIVT'},{n:'AVAPS (hacim hedefli NIV)',t:'AVAPS'},
+  {n:'SBT – PS 5–8 / PEEP 5',t:'SBT'},{n:'SBT – CPAP / T-tüp',t:'SBT',m:'CPAP'}];
+BRANDS.forEach(b=>GENERIC_MODES.forEach(g=>{
+  if(b.id==='ge' && g.t==='SBT' && !g.m) return;
+  b.modes.push({...g, gen:true, note:'<i>Genel eğitim modu:</i> Bu cihazda aynı adla bulunmayabilir. Yoğun bakım ventilatörlerinde BiPAP benzeri tedavi genellikle NIV menüsünden, SBT ise PS/CPAP modunda düşük destekle uygulanır.'});
+}));
+
+/* ===================== SENARYOLAR ===================== */
+// C: L/cmH2O, R: cmH2O/L/s, sMax/sMin: şant (PEEP 5'te / tam recruitment), alvVd: alveolar ölü boşluk oranı
+const SCEN = {
+ normal:{name:'Normal akciğer (postop, sedatize)', C:0.050,R:8, sMax:0.05,sMin:0.03, alvVd:0.05, vco2:200, hco3:24, paco2B:40, lac:1.1, avd:5, spont:0, eff:0,
+   goal:'Vt 6–8 mL/kg İVA, PaCO₂ 35–45, SpO₂ %92–96 hedefleyin. Başlangıç FiO₂ %40 ile PaO₂ gereğinden yüksek: FiO₂\'yi azaltmayı deneyin.',
+   prot:{type:'VC', vtKg:7, rr:14, ti:1.0, peep:5, fio2:35}},
+ ards:{name:'ARDS (orta–ağır)', C:0.022,R:12, sMax:0.42,sMin:0.10, alvVd:0.15, vco2:230, hco3:23, paco2B:40, lac:1.8, avd:4.5, spont:0, eff:0,
+   goal:'ARDSnet: Vt 6 mL/kg İVA, <b>Pplat ≤30</b>, <b>driving pressure ≤15</b>, PEEP/FiO₂ tablosu. Permisif hiperkapni (pH ≥7,25) kabul edilebilir. PEEP\'i 5 → 14 artırıp şantın, PaO₂\'nin ve Cstat\'ın nasıl değiştiğini izleyin.',
+   prot:{type:'VC', vtKg:6, rr:24, ti:0.8, peep:12, fio2:60}},
+ copd:{name:'KOAH alevlenmesi (kronik hiperkapnik)', C:0.065,R:25, sMax:0.10,sMin:0.08, alvVd:0.18, vco2:220, hco3:32, paco2B:60, lac:1.3, avd:5, spont:0, eff:0, tgt:{co2:[45,60],spo2:[88,92]},
+   goal:'Düşük RR (10–12), kısa Ti, <b>uzun ekspirasyon</b>. Eksp. Hold ile auto-PEEP\'i ölçün. Kronik kompanse hastada PaCO₂\'yi hızla 40\'a indirmeyin → <b>posthiperkapnik alkaloz</b>. Hedef: pH 7,35–7,45, SpO₂ %88–92.',
+   prot:{type:'VC', vtKg:7, rr:11, ti:0.8, peep:5, fio2:30}},
+ asthma:{name:'Ağır astım atağı', C:0.045,R:35, sMax:0.08,sMin:0.05, alvVd:0.12, vco2:220, hco3:23, paco2B:40, lac:2.0, avd:5, spont:0, eff:0,
+   goal:'Çok yüksek rezistans: <b>Ppeak yüksek, Pplat görece düşük</b> (fark = rezistans). Düşük RR, kısa Ti (yüksek akım), permisif hiperkapni. Ekspiratuvar akım eğrisinin sıfıra inmediğine (hava hapsi) dikkat edin.',
+   prot:{type:'VC', vtKg:6, rr:12, ti:0.8, peep:4, fio2:40, pmax:50}},
+ metab:{name:'Metabolik asidoz (sepsis / DKA)', C:0.045,R:10, sMax:0.10,sMin:0.05, alvVd:0.10, vco2:260, hco3:11, paco2B:40, lac:5.5, avd:3.5, spont:0, eff:0,
+   goal:'HCO₃⁻ çok düşük. Winter formülü: beklenen PaCO₂ = 1,5×11+8 ≈ <b>24 ± 2</b>. Sedatize hastada yüksek dakika ventilasyonu (RR 26–30) gerekir; "normal" RR 14 ile ağır asidemi gelişir — entübasyon sonrası en tehlikeli hatalardan biri!',
+   prot:{type:'VC', vtKg:7, rr:28, ti:0.75, peep:5, fio2:40}},
+ pneu:{name:'Lober pnömoni (az recruit edilebilir)', C:0.035,R:14, sMax:0.28,sMin:0.20, alvVd:0.12, vco2:230, hco3:23, paco2B:40, lac:2.2, avd:4.5, spont:0, eff:0,
+   goal:'Şant PEEP\'e kısmen dirençli. PEEP artışının sınırlı katkısını ve yüksek PEEP\'in ölü boşluğu artırabileceğini görün. FiO₂ ile SpO₂ %92–96 hedefleyin.',
+   prot:{type:'VC', vtKg:6, rr:18, ti:0.9, peep:8, fio2:55}},
+ wean:{name:'Weaning – spontan soluyan hasta', C:0.050,R:10, sMax:0.06,sMin:0.04, alvVd:0.08, vco2:210, hco3:25, paco2B:40, lac:1.0, avd:5, spont:18, eff:6,
+   goal:'Hasta spontan soluyor. PS (CPAP/PS) moduna geçin, PS\'yi 5–8\'e indirip SBT yapın. <b>RSBI = f / Vt(L) &lt; 105</b> başarıyı öngörür (monitörde). Hasta eforunu 0 yapıp apne alarmını görün.',
+   prot:{type:'PS', ps:8, peep:5, fio2:35}},
+ copdasyn:{name:'KOAH + hasta–ventilatör asenkronisi', C:0.065,R:25, sMax:0.10,sMin:0.08, alvVd:0.18, vco2:230, hco3:32, paco2B:60, lac:1.3, avd:5, spont:20, eff:7, tgt:{co2:[45,60],spo2:[88,92]},
+   goal:'Hasta 22/dk efor yapıyor ama hava hapsi (auto-PEEP) nedeniyle eforların bir kısmı tetikleyemiyor → <b>etkisiz tetikleme</b> alarmı. Çözüm: RR/Ti azaltıp Te\'yi uzatın, PS modunda ETS\'yi %40–50\'ye çıkarın, harici PEEP\'i dikkatle artırın.',
+   prot:{type:'PS', ps:14, peep:8, fio2:35, ets:50}},
+ cardio:{name:'Kardiyojenik akciğer ödemi', C:0.030,R:14, sMax:0.30,sMin:0.07, alvVd:0.10, vco2:220, hco3:21, paco2B:40, lac:3.0, avd:6.5, spont:0, eff:0,
+   goal:'Şant PEEP\'e <b>çok iyi yanıt verir</b> (alveoler sıvı yeniden dağılır). PEEP aynı zamanda sol ventrikül ardyükünü azaltır. PEEP 8–12 ile FiO₂\'yi düşürmeyi deneyin. Asıl tedavi: diüretik, nitrat, gerekirse inotrop. NIV burada ilk seçenektir — NIV modunu deneyin.',
+   prot:{type:'VC', vtKg:6, rr:18, ti:0.9, peep:10, fio2:50}},
+ obese:{name:'Morbid obezite (BMI 45) + atelektazi', C:0.032,R:13, sMax:0.20,sMin:0.05, alvVd:0.08, vco2:280, hco3:25, paco2B:40, lac:1.2, avd:5, spont:0, eff:0,
+   goal:'Vt\'yi <b>gerçek kiloya değil İVA\'ya</b> göre ayarlayın (boy alanını kontrol edin)! Göğüs duvarı kompliyansı düşük → Pplat yüksek görünebilir; atelektazi PEEP\'e iyi yanıt verir (PEEP 10–15). VCO₂ yüksek → daha yüksek MV gerekir.',
+   prot:{type:'VC', vtKg:6, rr:20, ti:0.9, peep:12, fio2:45}},
+ tbi:{name:'Ağır kafa travması (KİBAS)', C:0.050,R:9, sMax:0.06,sMin:0.03, alvVd:0.06, vco2:230, hco3:24, paco2B:40, lac:1.6, avd:5, spont:0, eff:0, tgt:{co2:[35,40],spo2:[94,98]},
+   goal:'Hedef: <b>PaCO₂ 35–40</b>, PaO₂ &gt;80 (SpO₂ ≥94). Hipoksi ve hiperkapni ikincil beyin hasarını artırır. Profilaktik hiperventilasyon (PaCO₂ &lt;30) serebral iskemi yapar; yalnızca herniasyonda kısa süreli köprü tedavisidir. PEEP 5–10 genellikle güvenlidir (MAP\'ı koruyun).',
+   prot:{type:'VC', vtKg:7, rr:16, ti:1.0, peep:6, fio2:40}},
+ nm:{name:'Nöromüsküler yetmezlik (Guillain–Barré)', C:0.045,R:9, sMax:0.10,sMin:0.04, alvVd:0.06, vco2:200, hco3:27, paco2B:46, lac:1.0, avd:5, spont:30, eff:3,
+   goal:'Akciğer normal, kas zayıf: hızlı-yüzeyel solunum (RSBI yüksek). PS/CPAP\'ta Vt küçük kalır → kontrol moduna geçin. A/C\'de hasta 30/dk tetiklerse aşırı ventilasyon (solunumsal alkaloz) olur. FVC &lt;20 mL/kg, NIF &gt;−30 entübasyon göstergesidir.',
+   prot:{type:'VC', vtKg:7, rr:14, ti:1.0, peep:5, fio2:35}},
+ od:{name:'Opioid / sedatif zehirlenmesi', C:0.048,R:9, sMax:0.12,sMin:0.05, alvVd:0.06, vco2:190, hco3:24, paco2B:40, lac:1.5, avd:5, spont:5, eff:5,
+   goal:'Solunum dürtüsü çok düşük (5/dk). Spontan modlarda (PS/CPAP, HFOT) <b>hipoventilasyon ve apne</b> gelişir — kontrol modu gerekir. Aspirasyon riski: şant hafif artmış. HFOT modunu seçip apnede neden yetersiz kaldığını görün.',
+   prot:{type:'VC', vtKg:7, rr:14, ti:1.0, peep:5, fio2:35}},
+ pe:{name:'Masif pulmoner emboli', C:0.045,R:10, sMax:0.12,sMin:0.10, alvVd:0.40, vco2:220, hco3:22, paco2B:40, lac:4.0, avd:3.0, spont:0, eff:0,
+   goal:'Alveolar <b>ölü boşluk çok yüksek</b>: PaCO₂–EtCO₂ farkı büyük (EtCO₂ PaCO₂\'yi olduğundan düşük gösterir). Aynı PaCO₂ için daha yüksek MV gerekir. Sağ ventrikül yetmezliği riski: yüksek PEEP ve yüksek Pplat\'tan kaçının; tromboliz/embolektomi asıl tedavidir.',
+   prot:{type:'VC', vtKg:7, rr:24, ti:0.8, peep:5, fio2:60}},
+ covid:{name:'COVID-19 pnömonisi / ARDS', C:0.032,R:12, sMax:0.38,sMin:0.22, alvVd:0.22, vco2:240, hco3:24, paco2B:40, lac:1.8, avd:4.5, spont:0, eff:0,
+   goal:'Şant yüksek ve PEEP\'e <b>sınırlı</b> yanıt (az recruit edilebilir); mikrotrombüslere bağlı ölü boşluk artmış. Akciğer koruyucu ventilasyon + <b>prone pozisyon</b> (P/F &lt;150 ise günde ≥16 saat). Yüksek PEEP\'in aşırı gerilme ve ölü boşluk artışı yapabileceğini görün.',
+   prot:{type:'VC', vtKg:6, rr:24, ti:0.8, peep:10, fio2:70}},
+ co:{name:'Duman inhalasyonu + CO zehirlenmesi', C:0.040,R:20, sMax:0.15,sMin:0.08, alvVd:0.12, vco2:240, hco3:20, paco2B:40, lac:4.5, avd:4.5, spont:0, eff:0, cohb:0.30, tgt:{co2:[35,45],spo2:[94,100]},
+   goal:'<b>SpO₂ yanıltıcı şekilde normal</b> görünür: nabız oksimetresi COHb\'yi oksihemoglobin sanır. Kan gazındaki ko-oksimetrik SaO₂ ve COHb\'ye bakın. FiO₂\'yi %100 yapın ve COHb\'nin düşüşünü izleyin (FiO₂ %21\'de çok daha yavaş). Hava yolu ödemi/bronkospazm → rezistans yüksek. Laktat yüksekse siyanür düşünün.',
+   prot:{type:'VC', vtKg:7, rr:16, ti:0.9, peep:6, fio2:100}},
+ arrest:{name:'Kardiyak arrest sonrası (ROSC)', C:0.045,R:10, sMax:0.14,sMin:0.05, alvVd:0.10, vco2:190, hco3:15, paco2B:40, lac:8.0, avd:4.0, spont:0, eff:0, tgt:{co2:[35,45],spo2:[92,98]},
+   goal:'Hedef: <b>normoksi</b> (SpO₂ %92–98, hiperoksiden kaçının) ve <b>normokapni</b> (PaCO₂ 35–45). Laktik asidoz var; hiperventilasyon serebral vazokonstriksiyon yapar, hipoventilasyon asidozu derinleştirir. FiO₂\'yi %100\'den hızla titre edin.',
+   prot:{type:'VC', vtKg:7, rr:18, ti:0.9, peep:5, fio2:40}},
+ preg:{name:'Gebelik (3. trimester) + pnömoni', C:0.035,R:12, sMax:0.22,sMin:0.10, alvVd:0.08, vco2:280, hco3:20, paco2B:30, lac:1.5, avd:5, spont:0, eff:0, tgt:{co2:[28,34],spo2:[95,100]},
+   goal:'Gebelikte normal PaCO₂ <b>28–32</b> mmHg (progesteron etkisi), HCO₃⁻ ~20. "Normal" PaCO₂ 40 gebede solunumsal asidozdur ve fetal asidoz yapabilir. Maternal SpO₂ ≥%95 (PaO₂ &gt;70) hedefleyin. Diyafram yüksek → kompliyans düşük.',
+   prot:{type:'VC', vtKg:6, rr:28, ti:0.8, peep:8, fio2:50}},
+ asa:{name:'Salisilat zehirlenmesi', C:0.045,R:10, sMax:0.10,sMin:0.05, alvVd:0.08, vco2:290, hco3:12, paco2B:40, lac:3.5, avd:4.5, spont:32, eff:8, tgt:{co2:[20,28],spo2:[92,96]},
+   goal:'Mikst bozukluk: metabolik asidoz + primer solunumsal alkaloz. Hasta entübasyon öncesi çok yüksek MV ile kompanse ediyordu. <b>Entübasyon sonrası MV düşerse pH hızla düşer → salisilat beyne geçer, ölümcül olabilir!</b> Hastanın önceki MV\'sini koruyun (RR 30+), alkalinizasyon ve hemodiyaliz.',
+   prot:{type:'VC', vtKg:8, rr:32, ti:0.7, peep:5, fio2:40}},
+ acs:{name:'Abdominal kompartman sendromu', C:0.022,R:12, sMax:0.18,sMin:0.08, alvVd:0.10, vco2:220, hco3:20, paco2B:40, lac:3.0, avd:4.5, spont:0, eff:0,
+   goal:'Göğüs duvarı (abdomen) kompliyansı çok düşük → <b>Pplat yüksek ama transpulmoner basınç normal</b> olabilir; özofagus basıncı yorumu yardımcıdır. Abdominal basınç atelektaziye yol açar, PEEP kısmen yanıt verir. Asıl tedavi: dekompresyon.',
+   prot:{type:'VC', vtKg:6, rr:22, ti:0.8, peep:12, fio2:50}},
+ aspir:{name:'Aspirasyon pnömonisi (tek taraflı)', C:0.038,R:16, sMax:0.24,sMin:0.16, alvVd:0.10, vco2:230, hco3:23, paco2B:40, lac:2.0, avd:4.5, spont:0, eff:0,
+   goal:'Tek taraflı tutulum: yüksek PEEP sağlam akciğeri aşırı gerebilir, hasta akciğere sınırlı fayda sağlar. Rezistans artmış (sekresyon/bronkospazm). Lateral pozisyon (sağlam akciğer aşağıda) oksijenasyonu artırabilir.',
+   prot:{type:'VC', vtKg:6, rr:20, ti:0.9, peep:8, fio2:50}},
+ nivcopd:{name:'KOAH alevlenmesi – NIV adayı (entübe değil)', C:0.065,R:22, sMax:0.10,sMin:0.08, alvVd:0.18, vco2:240, hco3:30, paco2B:55, lac:1.4, avd:5, spont:28, eff:9, start:'NIV', tgt:{co2:[45,60],spo2:[88,92]},
+   goal:'Hiperkapnik solunum yetmezliği (pH 7,25–7,35) → <b>NIV ilk seçenek</b>. BiPAP S/T ile EPAP 4–6, IPAP\'ı 12→20 cmH₂O kademeli artırın. 1–2 saat içinde pH ve RR düzelmiyorsa entübasyon. Hedef SpO₂ %88–92.',
+   prot:{type:'NIV', ps:12, peep:5, rr:12, fio2:30}},
+ ohs:{name:'Obezite hipoventilasyon sendromu (OHS)', C:0.028,R:14, sMax:0.16,sMin:0.06, alvVd:0.08, vco2:280, hco3:33, paco2B:58, lac:1.2, avd:5, spont:12, eff:4, start:'NIVS', tgt:{co2:[45,58],spo2:[88,94]},
+   goal:'Solunum dürtüsü zayıf, göğüs duvarı ağır. BiPAP S modunda hasta yeterli tetikleyemez → <b>S/T veya hacim hedefli NIV (AVAPS)</b> seçin; EPAP 8–12 (üst hava yolu obstrüksiyonu), hedef Vt 8 mL/kg İVA. Kronik kompanse HCO₃⁻ yüksek: PaCO₂\'yi bazal değere indirin.',
+   prot:{type:'AVAPS', vtKg:8, peep:10, rr:14, fio2:35}},
+ sbtok:{name:'SBT – başarılı olacak hasta', C:0.055,R:9, sMax:0.05,sMin:0.04, alvVd:0.06, vco2:210, hco3:25, paco2B:40, lac:0.9, avd:5, spont:16, eff:7,
+   goal:'Ön koşullar sağlanmış: FiO₂ %35, PEEP 5, hemodinami stabil. "SBT – PS 5–8 / PEEP 5" modunu seçin ve 30 dk\'lık denemeyi izleyin (hızlandırılmış ~60 sn). Başarılıysa ekstübasyon kriterlerini gözden geçirin.',
+   prot:{type:'SBT', ps:6, peep:5, fio2:35}},
+ sbtfail:{name:'SBT – başarısız olacak hasta (hızlı-yüzeyel)', C:0.036,R:13, sMax:0.10,sMin:0.06, alvVd:0.12, vco2:240, hco3:24, paco2B:40, lac:1.4, avd:4.5, spont:30, eff:5,
+   goal:'Kas gücü yetersiz, kompliyans düşük (sıvı yükü). SBT\'de <b>RR &gt;35 ve RSBI &gt;105</b> gelişir. Başarısızlık kriterini tanıyın, hastayı tam desteğe alın ve nedenini düşünün (diüretik, beslenme, kas güçsüzlüğü).',
+   prot:{type:'SBT', ps:6, peep:5, fio2:40}},
+ aki:{name:'Akut böbrek hasarı + hiperkalemi', C:0.040,R:11, sMax:0.16,sMin:0.06, alvVd:0.08, vco2:220, hco3:14, paco2B:40, lac:1.5, avd:5, spont:0, eff:0, kBase:5.8,
+   goal:'Metabolik asidoz + hiperkalemi + sıvı yükü. Asidemi K⁺\'yı daha da yükseltir (pH 0,1 düşüş ≈ K⁺ 0,5 artış). Yetersiz ventilasyon asidozu derinleştirip <b>aritmi</b> riskini artırır. MV\'yi Winter hedefine göre ayarlayın; diyaliz kararını unutmayın.',
+   prot:{type:'VC', vtKg:7, rr:24, ti:0.8, peep:8, fio2:40}},
+ anaph:{name:'Anafilaksi (bronkospazm + şok)', C:0.040,R:30, sMax:0.14,sMin:0.08, alvVd:0.10, vco2:210, hco3:19, paco2B:40, lac:4.5, avd:3.5, spont:0, eff:0,
+   goal:'Ağır bronkospazm: Ppeak yüksek, hava hapsi. Düşük RR, kısa Ti, uzun Te. Şok nedeniyle kalp debisi düşük → laktat yüksek. Asıl tedavi <b>adrenalin IM/IV</b>, sıvı, antihistaminik, steroid. Auto-PEEP\'i Eksp. Hold ile kontrol edin.',
+   prot:{type:'VC', vtKg:6, rr:11, ti:0.8, peep:4, fio2:60, pmax:50}},
+ drown:{name:'Boğulma (suda kalma)', C:0.026,R:14, sMax:0.40,sMin:0.08, alvVd:0.12, vco2:210, hco3:19, paco2B:40, lac:5.0, avd:4.5, spont:0, eff:0,
+   goal:'Aspire edilen su sürfaktanı bozar → ARDS benzeri, <b>PEEP\'e çok iyi yanıt veren</b> şant. Akciğer koruyucu ventilasyon + yeterli PEEP (8–12). Hipotermi ve laktik asidoz eşlik eder.',
+   prot:{type:'VC', vtKg:6, rr:20, ti:0.9, peep:12, fio2:60}},
+ bpf:{name:'Bronkoplevral fistül (hava kaçağı)', C:0.035,R:13, sMax:0.18,sMin:0.10, alvVd:0.12, vco2:220, hco3:23, paco2B:40, lac:1.6, avd:5, spont:0, eff:0, leak:0.30,
+   goal:'Göğüs tüpünden sürekli hava kaçağı: <b>VTi &gt; VTe</b> (verilen hacmin ~%30\'u kayboluyor). Kaçağı azaltmak için ortalama hava yolu basıncını, PEEP\'i ve Vt\'yi olabildiğince düşük tutun; yeterli MV için RR\'yi artırın.',
+   prot:{type:'VC', vtKg:7, rr:28, ti:0.7, peep:5, fio2:50}},
+ septic:{name:'Septik şok + ARDS', C:0.026,R:12, sMax:0.36,sMin:0.12, alvVd:0.18, vco2:280, hco3:16, paco2B:40, lac:6.5, avd:3.0, spont:0, eff:0,
+   goal:'Hem oksijenasyon (ARDS) hem asit-baz (laktik asidoz) sorunu. VCO₂ yüksek → yüksek MV gerekir, ama Pplat ≤30 ve ΔP ≤15 korunmalı: <b>Vt değil RR\'yi artırın</b>. Düşük kalp debisi karışık venöz O₂\'yi düşürür → aynı şantta daha düşük PaO₂.',
+   prot:{type:'VC', vtKg:6, rr:28, ti:0.75, peep:12, fio2:60}}
+};
+const SCEN_GRP = {
+  'Temel / eğitim':['normal','wean','sbtok','sbtfail'],
+  'Obstrüktif':['copd','copdasyn','asthma','anaph','nivcopd'],
+  'Hipoksemik / parankimal':['ards','pneu','covid','cardio','aspir','drown','septic','bpf'],
+  'Metabolik / toksik':['metab','aki','co','asa','od'],
+  'Nörolojik / nöromüsküler':['tbi','nm'],
+  'Özel durumlar':['obese','ohs','pe','arrest','preg','acs']
+};
+
+/* ===================== DURUM ===================== */
+const DEF = {vt:450, rr:15, ti:1.0, peep:5, fio2:40, pinsp:15, ps:10, ets:25, mvpct:100, phigh:28, plow:0, thigh:5.0, tlow:0.5, pmax:40, pav:60, hfflow:50, sbtdur:30};
+let S = {...DEF};
+let brand = BRANDS[0], model = brand.models[0], modeIdx = 1;
+let scenKey = 'normal';
+let pt = {sex:'M', h:175, spont:0, eff:0};
+let paused = false, frozen = false, loopType = 'PV';
+const EV = {ptx:false, mainstem:false, plug:false, kink:false, bronch:false, extub:false};
+const EVINFO = {
+  ptx:['Tansiyon pnömotoraks','Ppeak VE Pplat birlikte ani ↑, VTe ↓ (PC), SpO₂ ↓, hipotansiyon. → İğne dekompresyonu / göğüs tüpü.'],
+  mainstem:['Selektif (sağ ana bronş) entübasyon','Basınçlar ↑, kompliyans ↓, SpO₂ ↓, tek taraflı solunum sesi. → Tüp derinliğini kontrol et, geri çek, akciğer grafisi.'],
+  plug:['Mukus tıkacı','Ppeak ↑, Pplat değişmez/az ↑ (rezistans ↑), SpO₂ ↓. → Aspirasyon, bronkoskopi.'],
+  kink:['Tüp kıvrılması / ısırma','Ppeak çok ↑, Pplat normal; VC\'de basınç limitine takılma. → Tüp/devre kontrolü, ısırma bloğu.'],
+  bronch:['Bronkospazm','Ppeak ↑, Pplat normal, ekspiratuvar akım uzar → auto-PEEP. → Bronkodilatör, RR ↓, Te ↑.'],
+  extub:['Ekstübasyon / tüp yer değiştirmesi','VTe ve EtCO₂ ≈ 0, basınçlar çok düşük, düşük MV alarmı. → Ambu + %100 O₂ ile maske, yeniden entübasyon.']
+};
+let hiddenEv=null;
+const Hb = 12;
+
+function TG(){ const t=SCEN[scenKey].tgt||{}; return {co2:t.co2||[35,45], spo2:t.spo2||[92,96]}; }
+function curMode(){ return brand.modes[modeIdx]; }
+function IBW(){ return pt.sex==='M' ? 50 + 0.91*(pt.h-152.4) : 45.5 + 0.91*(pt.h-152.4); }
+function patient(){
+  const s = SCEN[scenKey];
+  // PEEP ile recruitment → kompliyans artar; aşırı PEEP → aşırı gerilme, kompliyans azalır
+  const rp = (brand && curMode().t==='APRV') ? S.phigh*0.85 : S.peep;
+  const rec = s.sMax - s.sMin;
+  const gain = 1 + 1.3*rec*(1-Math.exp(-Math.max(0,rp-5)/5));
+  const over = rp>12 ? Math.max(0.5, 1-(rp-12)*(rec>0.15?0.012:0.035)) : 1;
+  let C=s.C*gain*over, Rr=s.R, ds=0, avd=s.avd;
+  if(EV.ptx){ C*=0.45; ds+=0.15; avd*=1.4; }
+  if(EV.mainstem){ C*=0.55; ds+=0.20; }
+  if(EV.plug){ Rr*=2.5; ds+=0.05; }
+  if(EV.kink){ Rr*=5; }
+  if(EV.bronch){ Rr*=2.2; }
+  if(EV.extub){ C*=8; Rr*=0.3; }
+  return {...s, C, R:Rr, Cbase:s.C, sMax:Math.min(0.7,s.sMax+ds), sMin:Math.min(0.7,s.sMin+ds), avd, spont:pt.spont, eff:pt.eff};
+}
+
+/* ===================== SİMÜLASYON ===================== */
+let sim;
+function resetSim(){
+  sim = {t:0, V:0, phase:'exp', tb:0, kind:null, Ti:1, Pi:10, vtT:0.45, peep:S.peep, Vstart:0, Vpeak:0, Ppeak:0, pSum:0, pN:0, peakFlow:0,
+    breathT:-1, lastMandT:-99, effT:-1, nextEffort:1.5, trigDelay:-1, adaptP:10, apnea:false, holdT:0, pending:null,
+    inspHoldReq:false, doInspHold:false, expHoldReq:false, pplatNow:null, isMand:true, trig:false, missed:[], pLimited:false,
+    curLoop:[], lastLoop:[], breathLog:[], paw:0, flow:0, pmus:0, sampleAcc:0, wIdx:0,
+    meas:{}, abgT:null, abgD:null, intelliT:0, started:false, autoSpont:false, cohb:(SCEN[scenKey].cohb||0)};
+  bufP.fill(NaN); bufF.fill(NaN); bufV.fill(NaN);
+}
+
+function ventParams(){
+  const t = curMode().t;
+  let peep=S.peep, rr=S.rr, ti=S.ti;
+  if(t==='APRV'){ peep=S.plow; rr=60/(S.thigh+S.tlow); ti=S.thigh; }
+  else if(t==='ASV'||t==='IASV'){ const a=asvTarget(); rr=a.f; ti=a.ti; }
+  else if(['PS','VS','CPAP','PAV','SMART','NIV','NIVS','AVAPS','SBT','HFOT'].includes(t)){ rr=0; ti=3; }
+  else if(t==='NIVT'){ rr=S.rr; ti=S.ti; }
+  else if(t==='MMV'){ rr = (mmvLive() < S.vt*S.rr/1000*0.95) ? S.rr : 0; }
+  else if(t==='AUTO'){ rr = sim.autoSpont ? 0 : S.rr; }
+  if(t==='HFOT') peep = S.hfflow*0.06;
+  return {peep, rr, ti, t};
+}
+
+function mmvLive(){
+  const L=sim.breathLog.filter(b=>sim.t-b.t<=30);
+  if(sim.t<8) return 0;
+  return L.reduce((a,b)=>a+b.vte,0)/1000 * 60/Math.min(30, sim.t);
+}
+function isSpontType(t){ return ['PS','VS','CPAP','PAV','SMART','NIV','NIVS','AVAPS','SBT','HFOT'].includes(t); }
+function isNIV(t){ return ['NIV','NIVS','NIVT','AVAPS'].includes(t); }
+function adaptiveMand(){ const m=curMode(), t=m.t; return t==='PRVC'||t==='ASV'||t==='IASV'||(t==='AUTO'&&m.m!=='PC')||(t==='SIMV'&&m.m==='PRVC'); }
+function asvTarget(){
+  const P=patient(), ibw=IBW();
+  const MV = S.mvpct/100*0.1*ibw;           // L/dk
+  const Vd = 2.2*ibw/1000;                   // L
+  const RCe = P.R*P.C;                       // s
+  const a = 2*Math.PI*Math.PI/60;
+  let f = (Math.sqrt(1+2*a*RCe*MV/Vd)-1)/(a*RCe);
+  f = clamp(f, 5, 35);
+  let vt = MV/f;
+  const vtMin = 4.4*ibw/1000;
+  if(vt < vtMin){ vt = vtMin; f = MV/vt; }
+  const ti = clamp(60/f/3, 0.5, 2.0);
+  return {f, vt:vt*1000, ti, MV};
+}
+
+function mandKind(t){
+  if(t==='VC') return 'VC';
+  if(t==='SIMV') return (curMode().m==='PC'||curMode().m==='PRVC') ? 'PC' : 'VC';
+  if(t==='MMV') return 'VC';
+  return 'PC';
+}
+
+function startBreath(kind, triggered, mand, override){
+  const P=patient();
+  if(sim.expHoldReq && sim.phase==='exp' && sim.breathT>=0){
+    sim.phase='ehold'; sim.holdT=0; sim.pending=[kind,triggered,mand,override]; return;
+  }
+  finalizeBreath();
+  const vp=ventParams(), t=vp.t;
+  sim.phase='insp'; sim.tb=0; sim.kind=kind; sim.trig=triggered; sim.breathT=sim.t; sim.isMand=mand;
+  if(mand) sim.lastMandT=sim.t;
+  sim.Vstart=sim.V; sim.Vpeak=sim.V; sim.Ppeak=-99; sim.pSum=0; sim.pN=0; sim.peakFlow=0; sim.pplatNow=null; sim.pLimited=false;
+  sim.peep=vp.peep;
+  sim.lastLoop=sim.curLoop; sim.curLoop=[];
+  if(kind==='VC'){ sim.vtT=S.vt/1000; sim.Ti=vp.ti; }
+  else if(kind==='PC'){
+    sim.Ti = (override&&override.Ti)||vp.ti;
+    let Pi = S.pinsp;
+    if(adaptiveMand()) Pi=sim.adaptP;
+    if(t==='NIVT') Pi=S.ps;
+    if(t==='APRV') Pi=S.phigh-S.plow;
+    if(override&&override.Pi) Pi=override.Pi;
+    sim.Pi=Pi;
+  } else { // PS
+    sim.Ti=3;
+    const m=curMode();
+    sim.Pi = (t==='VS'||t==='AVAPS'||(t==='AUTO'&&m.m!=='PC')) ? sim.adaptP : (t==='CPAP'||t==='HFOT'||t==='PAV'||(t==='SBT'&&m.m==='CPAP')) ? 0 : S.ps;
+    sim.pav = (t==='PAV');
+  }
+  if(kind!=='VC') sim.Pi = Math.max(0, Math.min(sim.Pi, S.pmax - vp.peep));
+  if(sim.inspHoldReq){ sim.doInspHold=true; sim.inspHoldReq=false; }
+}
+
+function endInsp(){
+  sim.inspEndT=sim.t;
+  if(sim.doInspHold){ sim.phase='ihold'; sim.holdT=0; sim.doInspHold=false; }
+  else sim.phase='exp';
+}
+
+function finalizeBreath(){
+  if(sim.breathT<0) return;
+  const P=patient(), C=P.C, M=sim.meas, t=curMode().t;
+  const vti=(sim.Vpeak-sim.Vstart)*1000;
+  let vte=(sim.Vpeak-sim.V)*1000;
+  if(EV.extub) vte*=0.08;
+  if(isNIV(curMode().t)) vte*=0.85; // maske kaçağı
+  if(SCEN[scenKey].leak) vte*=(1-SCEN[scenKey].leak); // bronkoplevral fistül
+  M.vti=vti; M.vte=vte; M.ppeak=sim.Ppeak; M.pmean=sim.pSum/Math.max(1,sim.pN); M.peep=sim.peep;
+  M.pplatTrue = sim.peep + sim.Vpeak/C;
+  M.autoPeep = Math.max(0, sim.V/C);
+  M.peepTot = sim.peep + M.autoPeep;
+  if(sim.kind==='VC' && sim.pplatNow!=null){ M.pplat=sim.pplatNow; M.pplatT=sim.t; }
+  else if(M.pplatHoldT && M.pplatHoldT>sim.breathT){ M.pplat=M.pplatHold; M.pplatT=sim.t; }
+  else if(!M.pplatT || sim.t-M.pplatT>25){ M.pplat=null; }
+  M.cdyn = (M.ppeak-M.peep)>0.5 ? vti/(M.ppeak-M.peep) : null;
+  M.cstat = (M.pplat!=null && M.pplat-M.peepTot>0.5) ? vti/(M.pplat-M.peepTot) : null;
+  M.dp = M.pplat!=null ? M.pplat-M.peep : null;
+  if(sim.kind==='VC' && M.pplat!=null){ const fl=(S.vt/1000)/(sim.Ti*0.8); M.res=(M.ppeak-M.pplat)/fl; }
+  M.isMand=sim.isMand; M.kind=sim.kind; M.pLimited=sim.pLimited;
+  // log
+  sim.breathLog.push({t:sim.breathT, vte});
+  sim.breathLog = sim.breathLog.filter(b=>sim.t-b.t<=60);
+  const L=sim.breathLog.slice(-8);
+  if(L.length>=2){
+    const span=sim.t-L[0].t;
+    M.rr = 60*(L.length)/Math.max(span,0.5);
+    M.mv = L.reduce((a,b)=>a+b.vte,0)/1000 * 60/Math.max(span,0.5);
+  } else { M.rr = ventParams().rr||12; M.mv = vte/1000*M.rr; }
+  M.rsbi = (M.rr && vte>20) ? M.rr/(vte/1000) : null;
+  // adaptif basınç
+  const mm=curMode();
+  const adaptive = (adaptiveMand() && sim.kind==='PC' && sim.isMand && !sim.backup) || ((t==='VS'||t==='AVAPS'||(t==='AUTO'&&mm.m!=='PC')) && sim.kind==='PS') || (t==='AVAPS' && sim.kind==='PC');
+  if(adaptive){
+    const target = (t==='ASV'||t==='IASV') ? asvTarget().vt : S.vt;
+    const want = sim.Pi * target/Math.max(60,vti);
+    const delta = clamp(want - sim.Pi, -3, 3);
+    sim.adaptP = clamp(sim.Pi + delta, 5, Math.max(6, S.pmax - 5 - sim.peep));
+  }
+  computeABG();
+}
+
+/* Tek zaman adımı */
+function step(h){
+  const P=patient(), C=P.C, R=P.R;
+  const vp=ventParams(), t=vp.t;
+  sim.t+=h;
+
+  // Hasta eforu
+  if(P.spont>0 && P.eff>0){
+    if(sim.t>=sim.nextEffort){
+      sim.effT=0;
+      sim.nextEffort = sim.t + 60/P.spont*(0.9+0.2*Math.random());
+      const canTrig = sim.phase==='exp' && (sim.t-(sim.inspEndT||0)) > 0.25 && t!=='APRV';
+      const apEff = (sim.V/C - 0.5*Math.max(0,sim.peep-4)) < P.eff*0.55; // harici PEEP tetik eşiğini kolaylaştırır // auto-PEEP tetiklemeyi engelleyebilir
+      if(canTrig && apEff && t!=='NIVT'){ sim.trigDelay=0.07; }
+      else if(sim.phase==='exp' && !apEff){ sim.missed.push(sim.t); }
+    }
+  } else { sim.nextEffort = sim.t + 1.5; }
+  sim.missed = sim.missed.filter(x=>sim.t-x<30);
+  let pmus=0;
+  if(sim.effT>=0){ pmus = P.eff*Math.sin(Math.PI*Math.min(sim.effT,0.9)/0.9); sim.effT+=h; if(sim.effT>=0.9) sim.effT=-1; }
+
+  // Tetikleme
+  if(sim.phase==='exp'){
+    if(sim.trigDelay>=0){
+      sim.trigDelay-=h;
+      if(sim.trigDelay<0){
+        sim.apnea=false;
+        if(isSpontType(t)||t==='MMV') startBreath('PS',true,false);
+        else if(t==='AUTO'){ sim.autoSpont=true; startBreath('PS',true,false); }
+        else if(t==='SIMV'){ if(sim.t-sim.lastMandT >= 0.75*60/vp.rr) startBreath(mandKind(t),true,true); else startBreath('PS',true,false); }
+        else startBreath(mandKind(t),true,true);
+      }
+    } else if(vp.rr>0){
+      if(sim.t-sim.lastMandT >= 60/vp.rr) startBreath(mandKind(t),false,true);
+    } else {
+      const since = sim.t - Math.max(sim.breathT,0);
+      if(t==='AUTO'){ if(since>8){ sim.autoSpont=false; holdMsg('Automode: apne süresi doldu → kontrol moduna dönüldü'); } }
+      else if(t==='NIV'||t==='AVAPS'){ if(since>=60/S.rr) startBreath('PC',false,true,{Pi:Math.max(4,t==='AVAPS'?sim.adaptP:S.ps),Ti:1.0}); }
+      else if(t==='MMV'){ /* MMV: rr hesaplaması zorunlu nefesleri yönetir */ }
+      else {
+        if(since>20 && !sim.apnea){ sim.apnea=true; }
+        if(sim.apnea && t!=='HFOT' && t!=='NIVS' && sim.t-sim.lastMandT>=5) startBreath('PC',false,true,{Pi:15,Ti:1.0});
+      }
+    }
+  }
+
+  const peep=sim.peep, Palv=peep+sim.V/C;
+  let paw, flow;
+  if(sim.phase==='insp'){
+    sim.tb+=h;
+    if(sim.kind==='VC'){
+      const tf=sim.Ti*0.8;
+      if(sim.tb<tf){
+        flow=sim.vtT/tf; paw=Palv+R*flow-pmus;
+        if(paw>=S.pmax){ sim.pLimited=true; endInsp(); }
+      } else {
+        flow=0; paw=Palv;
+        if(sim.tb>=sim.Ti){ sim.pplatNow=Palv; endInsp(); }
+      }
+    } else {
+      if(sim.kind==='PS' && sim.pav){
+        const k=S.pav/(100-S.pav);
+        paw = peep + Math.min(S.pmax-peep, k*pmus*1.0);
+        flow = (paw + pmus - Palv)/R;
+        if(flow>sim.peakFlow) sim.peakFlow=flow;
+        if((sim.tb>0.15 && sim.effT<0) || sim.tb>3) endInsp();
+      } else {
+      paw = peep + sim.Pi*Math.min(1, sim.tb/0.1);
+      flow = (paw + pmus - Palv)/R;
+      }
+      if(sim.kind==='PS' && !sim.pav){
+        if(flow>sim.peakFlow) sim.peakFlow=flow;
+        if((sim.tb>0.15 && flow < sim.peakFlow*S.ets/100) || sim.tb>3) endInsp();
+      } else if(sim.tb>=sim.Ti) endInsp();
+    }
+  } else if(sim.phase==='ihold'){
+    flow=0; paw=Palv; sim.holdT+=h;
+    if(sim.holdT>=1.5){ sim.meas.pplatHold=Palv; sim.meas.pplatHoldT=sim.t; sim.meas.pplat=Palv; sim.meas.pplatT=sim.t; { const M=sim.meas, vti=(sim.Vpeak-sim.Vstart)*1000, pt0=sim.peep+Math.max(0,sim.Vstart/C); M.dp=Palv-sim.peep; M.cstat=(Palv-pt0)>0.5? vti/(Palv-pt0):null; } sim.phase='exp'; holdMsg('İnsp. hold: Pplat = '+fmt(Palv,1)+' cmH₂O'); }
+  } else if(sim.phase==='ehold'){
+    flow=0; paw=Palv; sim.holdT+=h;
+    if(sim.holdT>=1.5){
+      sim.meas.peepTotHold=Palv; sim.meas.autoPeepHold=Palv-peep; sim.meas.ehT=sim.t;
+      holdMsg('Eksp. hold: Total PEEP = '+fmt(Palv,1)+' → auto-PEEP = '+fmt(Palv-peep,1)+' cmH₂O');
+      sim.expHoldReq=false; sim.phase='exp'; const p=sim.pending; sim.pending=null; startBreath(...p);
+      return;
+    }
+  } else {
+    paw = sim.trigDelay>=0 ? peep-1.2 : peep;
+    flow = (peep + pmus - Palv)/R;
+  }
+  sim.V += flow*h;
+  if(sim.V < -0.3) sim.V=-0.3;
+  if(sim.V > sim.Vpeak) sim.Vpeak=sim.V;
+  if(paw > sim.Ppeak) sim.Ppeak=paw;
+  sim.pSum+=paw; sim.pN++;
+  sim.paw=paw; sim.flow=flow; sim.pmus=pmus;
+
+  // Örnekleme
+  sim.sampleAcc+=h;
+  while(sim.sampleAcc>=1/SR){
+    sim.sampleAcc-=1/SR;
+    if(!frozen){
+      const i = Math.floor((sim.t % WIN)*SR) % N;
+      bufP[i]=paw; bufF[i]=flow*60; bufV[i]=(sim.V-sim.Vstart)*1000; sim.wIdx=i;
+    }
+    if(sim.curLoop.length<1500) sim.curLoop.push([paw,(sim.V-sim.Vstart)*1000,flow*60]);
+  }
+}
+
+function coDecay(dt){
+  if(!sim.cohb) return;
+  const fio2=(EV.extub?21:S.fio2)/100;
+  sim.cohb = Math.max(0.005, sim.cohb - sim.cohb*dt/(866*0.21/fio2));
+}
+let holdTimer=null;
+function holdMsg(m){ const el=$('#dvInfo'); el.textContent='📏 '+m; el.style.color='var(--dacc)'; clearTimeout(holdTimer); holdTimer=setTimeout(()=>{el.style.color='';},8000); sim.holdNote=m; sim.holdNoteT=sim.t; }
+
+/* ===================== KAN GAZI MODELİ ===================== */
+const sev = p => 1/(23400/(p*p*p+150*p)+1);           // Severinghaus O2 disosiyasyon
+function computeABG(){
+  const P=patient(), M=sim.meas, ibw=IBW(), t=curMode().t;
+  const mv=M.mv||0, rr=M.rr||0;
+  const anatVd = 2.2*ibw/1000;
+  const recruitP = t==='APRV' ? (M.pmean||S.phigh*0.8) : (M.peepTot||S.peep);
+  let alvFrac = P.alvVd;
+  if((M.pplatTrue||0)>30) alvFrac += (M.pplatTrue-30)*0.015;               // aşırı gerilme → ölü boşluk
+  const recruitable = P.sMax-P.sMin;
+  if(recruitP>12) alvFrac += (recruitP-12)*(recruitable>0.15?0.004:0.012);   // yüksek PEEP → zon 1
+  alvFrac = clamp(alvFrac,0,0.8);
+  const hfo = t==='HFOT';
+  let VA = Math.max(0.15, mv*(1-alvFrac) - rr*anatVd*(hfo?0.75:1));
+  if(EV.extub) VA = 0.4;
+  const paco2 = clamp(0.863*P.vco2/VA, 12, 150);
+  const d = paco2 - P.paco2B;
+  const hco3 = clamp(P.hco3 + (d>0 ? 0.1*d : 0.2*d), 4, 50);
+  const ph = 6.1 + Math.log10(hco3/(0.0307*paco2));
+  let s = P.sMin + (P.sMax-P.sMin)*Math.exp(-Math.max(0,recruitP-5)/5);
+  const vtkg = rr>0 ? (mv/rr*1000)/ibw : 6;
+  if(vtkg<4.5) s += 0.04;                                                 // atelektazi
+  if(recruitP<5) s += (5-recruitP)*0.012;                                 // PEEP < 5
+  s = clamp(s, 0.01, 0.8);
+  const fio2 = (EV.extub?21:S.fio2)/100;
+  const PAO2 = Math.max(1, fio2*713 - paco2/0.8);
+  const cohb = sim.cohb||0;
+  const cont = p => 1.34*Hb*(1-cohb)*sev(p) + 0.003*p;
+  const Cc = cont(PAO2);
+  const CaO2 = Math.max(2, Cc - P.avd*s/(1-s));
+  let lo=1, hi=Math.max(2,PAO2);
+  for(let i=0;i<50;i++){ const mid=(lo+hi)/2; if(cont(mid)>CaO2) hi=mid; else lo=mid; }
+  const pao2=(lo+hi)/2, spo2=sev(pao2)*100, sao2=spo2*(1-cohb);
+  const be = 0.93*(hco3 - 24.4 + 14.8*(ph-7.4));
+  const lac = P.lac + (sao2<85 ? (85-sao2)*0.12 : 0) + cohb*6;
+  const k = (P.kBase||4.1) + (7.4-ph)*5;
+  const etco2 = EV.extub ? 0 : Math.max(4, paco2*(1-alvFrac*1.25) - 2);
+  sim.abgT = {ph, paco2, pao2, hco3, be, sao2, spo2, cohb:cohb*100, lac, k, etco2, pf:pao2/fio2, aa:PAO2-pao2, PAO2, fio2:S.fio2, shunt:s, VA, alvFrac};
+  if(!sim.abgD) sim.abgD = {...sim.abgT};
+}
+function smoothABG(dt){
+  if(!sim.abgT||!sim.abgD) return;
+  const a = 1-Math.exp(-dt/6);
+  for(const k in sim.abgT){ sim.abgD[k] += (sim.abgT[k]-sim.abgD[k])*a; }
+  sim.abgD.fio2 = S.fio2;
+}
+
+/* INTELLiVENT benzeri kapalı döngü */
+function sbtInfo(){
+  const b=sim.sbt; if(!b) return 'SBT';
+  const el=(sim.t-b.start)/2, M=sim.meas;
+  const st = b.status==='running' ? `⏱ SBT ${fmt(el,0)} / ${S.sbtdur} dk` : b.status==='pass' ? '✅ SBT BAŞARILI' : '❌ SBT BAŞARISIZ: '+b.reason;
+  return `${st} · RR ${fmt(M.rr,0)} · Vt ${fmt(M.vte,0)} mL (${fmt((M.vte||0)/IBW(),1)} mL/kg) · RSBI ${fmt(M.rsbi,0)} · SpO₂ ${sim.abgD?fmt(sim.abgD.spo2,0):'--'}`;
+}
+function sbtLoop(dt){
+  const b=sim.sbt; if(!b || b.status!=='running' || curMode().t!=='SBT') return;
+  const el=(sim.t-b.start)/2, M=sim.meas, A=sim.abgD, ibw=IBW();
+  if(el<5) return;
+  let r='';
+  if(sim.apnea) r='apne';
+  else if((M.rr||0)>35) r='RR > 35 ('+fmt(M.rr,0)+')';
+  else if(A && A.spo2<90) r='SpO₂ < %90';
+  else if(M.rsbi!=null && M.rsbi>105) r='RSBI > 105 ('+fmt(M.rsbi,0)+')';
+  else if((M.vte||0)/ibw<5) r='Vt < 5 mL/kg';
+  else if(A && (A.ph<7.32 || A.paco2-b.paco2>10)) r='pH < 7,32 / PaCO₂ artışı > 10';
+  if(b.paco2==null && A) b.paco2=A.paco2;
+  if(r){ b.badT=(b.badT||0)+dt; if(r.startsWith('pH') && el<15) b.badT=0; } else b.badT=0;
+  if(r && b.badT>6){ b.status='fail'; b.reason=r; holdMsg('SBT BAŞARISIZ – '+r+' → tam desteğe dönün (önceki mod), nedeni araştırın, 24 saat sonra tekrar deneyin.'); }
+  else if(el>=S.sbtdur){ b.status='pass'; holdMsg('SBT BAŞARILI → ekstübasyon değerlendirmesi: bilinç, öksürük gücü, sekresyon miktarı, kaf-kaçak testi.'); }
+}
+function smartLoop(dt){
+  if(curMode().t!=='SMART' || !sim.meas.rr) return;
+  sim.smartT=(sim.smartT||0)+dt; if(sim.smartT<6) return; sim.smartT=0;
+  const M=sim.meas, ibw=IBW(), vtMin=Math.max(300, 4.5*ibw), rr=M.rr, vt=M.vte||0, et=sim.abgD?sim.abgD.etco2:40;
+  let msg;
+  if(sim.apnea){ msg='SmartCare: apne – hasta spontan solumuyor'; }
+  else if(rr>30 || vt<vtMin || et>55){ S.ps=Math.min(30,S.ps+2); msg='SmartCare: konfor bölgesi dışında (RR '+fmt(rr,0)+', Vt '+fmt(vt,0)+') → PS ↑ '+S.ps; sim.smartOk=0; }
+  else if(rr<15){ S.ps=Math.max(5,S.ps-2); msg='SmartCare: RR düşük → PS ↓ '+S.ps; }
+  else { sim.smartOk=(sim.smartOk||0)+1; if(S.ps>7 && sim.smartOk>=2){ S.ps=Math.max(7,S.ps-2); sim.smartOk=0; msg='SmartCare: hasta stabil → PS kademeli ↓ '+S.ps; }
+         else if(S.ps<=7 && sim.smartOk>=3) msg='SmartCare: en düşük destekte stabil → "Hasta ekstübasyona hazır olabilir" (klinik değerlendirme gerekir)'; }
+  if(msg) holdMsg(msg);
+  renderSettings();
+}
+function intelliLoop(dt){
+  if(curMode().t!=='IASV' || !sim.abgD) return;
+  sim.intelliT += dt;
+  if(sim.intelliT<5) return;
+  sim.intelliT=0;
+  const A=sim.abgD, tg=TG();
+  const hi = tg.co2[1], lo = tg.co2[0];
+  if(A.paco2>hi) S.mvpct = Math.min(250, S.mvpct+10);
+  else if(A.paco2<lo) S.mvpct = Math.max(60, S.mvpct-10);
+  const sLo = tg.spo2[0], sHi = tg.spo2[1];
+  if(A.spo2<sLo){ if(S.fio2<60) S.fio2=Math.min(100,S.fio2+5); else S.peep=Math.min(16,S.peep+1); }
+  else if(A.spo2>sHi){ if(S.fio2>30) S.fio2=Math.max(21,S.fio2-5); else if(S.peep>5) S.peep--; }
+  renderSettings();
+}
+
+/* ===================== DALGA ÇİZİMİ ===================== */
+const WIN=12, SR=60, N=WIN*SR;
+const bufP=new Float32Array(N), bufF=new Float32Array(N), bufV=new Float32Array(N);
+const cvWave=$('#cvWave'), cvLoop=$('#cvLoop'), cvLung=$('#cvLung');
+function fitCanvas(c){ const r=c.getBoundingClientRect(), d=window.devicePixelRatio||1; const w=Math.round(r.width*d), h=Math.round(r.height*d); if(c.width!==w||c.height!==h){c.width=w;c.height=h;} return d; }
+function cssVar(n){ return getComputedStyle($('#device')).getPropertyValue(n).trim(); }
+let TH={};
+function readTheme(){ ['--dscr','--cp','--cf','--cv','--dmuted','--dline','--dacc','--dtext','--stext','--sline','--smuted'].forEach(k=>TH[k]=cssVar(k)); }
+
+function scales(){
+  const pMax = Math.max(40, Math.ceil((Math.max(S.pmax, (sim.meas.ppeak||0)+5))/10)*10);
+  let fm=0; for(let i=0;i<N;i++){ const v=Math.abs(bufF[i]); if(v>fm) fm=v; }
+  const fMax = fm<55?60: fm<85?90: fm<115?120: fm<170?180: 240;
+  let vm=0; for(let i=0;i<N;i++){ if(bufV[i]>vm) vm=bufV[i]; }
+  const vMax = vm<550?600: vm<750?800: vm<950?1000: 1500;
+  return {pMax,fMax,vMax};
+}
+
+function drawWaves(){
+  const d=fitCanvas(cvWave), ctx=cvWave.getContext('2d'), W=cvWave.width, H=cvWave.height;
+  ctx.fillStyle=TH['--dscr']; ctx.fillRect(0,0,W,H);
+  const sc=scales();
+  const ch=[
+    {b:bufP,c:TH['--cp'],l:'Paw',u:'cmH₂O',min:-5,max:sc.pMax},
+    {b:bufF,c:TH['--cf'],l:'Akım',u:'L/dk',min:-sc.fMax,max:sc.fMax},
+    {b:bufV,c:TH['--cv'],l:'Hacim',u:'mL',min:-50,max:sc.vMax}];
+  const hh=H/3, padL=46*d, padT=14*d, padB=6*d;
+  ch.forEach((c,k)=>{
+    const y0=k*hh, top=y0+padT, bot=y0+hh-padB;
+    const Y=v=> bot - (v-c.min)/(c.max-c.min)*(bot-top);
+    ctx.strokeStyle=TH['--sline']; ctx.lineWidth=1; ctx.globalAlpha=.6;
+    ctx.beginPath(); for(let g=0;g<=4;g++){ const yy=top+(bot-top)*g/4; ctx.moveTo(padL,yy); ctx.lineTo(W,yy);} ctx.stroke();
+    ctx.globalAlpha=1;
+    if(c.min<0){ ctx.strokeStyle=TH['--smuted']; ctx.setLineDash([3*d,4*d]); ctx.beginPath(); ctx.moveTo(padL,Y(0)); ctx.lineTo(W,Y(0)); ctx.stroke(); ctx.setLineDash([]); }
+    if(k===0){ // PEEP referans çizgisi
+      ctx.strokeStyle=c.c; ctx.globalAlpha=.35; ctx.setLineDash([6*d,6*d]); ctx.beginPath(); ctx.moveTo(padL,Y(sim.peep)); ctx.lineTo(W,Y(sim.peep)); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=1;
+    }
+    ctx.fillStyle=c.c; ctx.font=`bold ${11*d}px system-ui`; ctx.fillText(c.l, 6*d, top+10*d);
+    ctx.fillStyle=TH['--smuted']; ctx.font=`${9.5*d}px system-ui`; ctx.fillText(c.u, 6*d, top+23*d);
+    ctx.fillText(String(c.max), 6*d, top+36*d); ctx.fillText(String(c.min), 6*d, bot);
+    // eğri
+    ctx.strokeStyle=c.c; ctx.lineWidth=2*d; ctx.beginPath();
+    const gap=Math.round(0.35*SR); let pen=false;
+    for(let i=0;i<N;i++){
+      const dist=(i - sim.wIdx + N)%N;
+      const v=c.b[i];
+      if(!isFinite(v) || (dist>0 && dist<=gap)){ pen=false; continue; }
+      const x=padL+(W-padL)*i/(N-1), y=Y(clamp(v,c.min,c.max));
+      if(!pen){ ctx.moveTo(x,y); pen=true; } else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    if(k<2){ ctx.strokeStyle=TH['--sline']; ctx.beginPath(); ctx.moveTo(0,y0+hh); ctx.lineTo(W,y0+hh); ctx.stroke(); }
+  });
+  // tetik işareti
+  if(sim.trig && sim.phase==='insp' && sim.tb<0.4){ ctx.fillStyle=TH['--dacc']; ctx.font=`bold ${11*d}px system-ui`; const x=padL+(W-padL)*sim.wIdx/(N-1); ctx.fillText('▲ hasta tetikledi', Math.min(x+4*d, W-110*d), hh-10*d); }
+  if(frozen){ ctx.fillStyle=TH['--dacc']; ctx.font=`bold ${12*d}px system-ui`; ctx.fillText('❄ DONDURULDU', W-120*d, 14*d); }
+}
+
+function drawLoop(){
+  const d=fitCanvas(cvLoop), ctx=cvLoop.getContext('2d'), W=cvLoop.width, H=cvLoop.height;
+  ctx.fillStyle=TH['--dscr']; ctx.fillRect(0,0,W,H);
+  const sc=scales(), pad=26*d, top=18*d;
+  const isPV = loopType==='PV';
+  const xmin = isPV? -2 : -50, xmax = isPV? sc.pMax : sc.vMax;
+  const ymin = isPV? -50 : -sc.fMax, ymax = isPV? sc.vMax : sc.fMax;
+  const X=v=>pad+(v-xmin)/(xmax-xmin)*(W-pad-6*d), Y=v=>H-pad+ (-(v-ymin)/(ymax-ymin))*(H-pad-top);
+  ctx.strokeStyle=TH['--sline']; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(X(xmin),Y(0)); ctx.lineTo(X(xmax),Y(0)); ctx.moveTo(X(0),Y(ymin)); ctx.lineTo(X(0),Y(ymax)); ctx.stroke();
+  ctx.fillStyle=TH['--smuted']; ctx.font=`${9*d}px system-ui`;
+  ctx.fillText(isPV?'Paw (cmH₂O) →':'Hacim (mL) →', W-90*d, H-8*d);
+  ctx.fillText(isPV?'Hacim ↑':'Akım ↑', 4*d, top+8*d);
+  const pts = (p)=> isPV? [p[0],p[1]] : [p[1],p[2]];
+  const draw=(arr,col,a,w)=>{ if(arr.length<2) return; ctx.strokeStyle=col; ctx.globalAlpha=a; ctx.lineWidth=w*d; ctx.beginPath(); arr.forEach((p,i)=>{const q=pts(p); const x=X(clamp(q[0],xmin,xmax)), y=Y(clamp(q[1],ymin,ymax)); i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.stroke(); ctx.globalAlpha=1; };
+  draw(sim.lastLoop, TH['--smuted'], .7, 1.5);
+  draw(sim.curLoop, isPV?TH['--cp']:TH['--cf'], 1, 2);
+}
+
+function drawLung(){
+  if(!brand.lung) return;
+  const d=fitCanvas(cvLung), ctx=cvLung.getContext('2d'), W=cvLung.width, H=cvLung.height;
+  ctx.fillStyle=TH['--dscr']; ctx.fillRect(0,0,W,H);
+  const P=patient(), C=P.C, R=P.R;
+  const infl = clamp((sim.V-sim.Vstart+Math.max(0,sim.Vstart))/0.8, -0.1, 1.2);
+  const sc = 1+infl*0.22;
+  const col = C>=0.045?'#4caf50': C>=0.03?'#ffb300':'#e53935';
+  const cx=W/2, cy=H/2+10*d;
+  // trakea + bronşlar (kalınlık rezistansı gösterir: dar = yüksek R)
+  const bw = clamp(10 - R/5, 2, 9)*d;
+  ctx.strokeStyle=R>20?'#e53935':R>14?'#ffb300':'#90a4ae'; ctx.lineWidth=bw; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(cx,cy-62*d); ctx.lineTo(cx,cy-30*d); ctx.lineTo(cx-22*d,cy-12*d); ctx.moveTo(cx,cy-30*d); ctx.lineTo(cx+22*d,cy-12*d); ctx.stroke();
+  [[-1],[1]].forEach(([s])=>{
+    ctx.save(); ctx.translate(cx+s*40*d, cy+4*d); ctx.scale(sc,sc);
+    ctx.fillStyle=col; ctx.globalAlpha=.55; ctx.beginPath(); ctx.ellipse(0,0,30*d,46*d,s*0.12,0,Math.PI*2); ctx.fill();
+    ctx.globalAlpha=1; ctx.strokeStyle=col; ctx.lineWidth=2*d; ctx.stroke(); ctx.restore();
+  });
+  // diyafram / tetik
+  ctx.fillStyle = sim.pmus>0.5 ? TH['--dacc'] : TH['--smuted'];
+  ctx.font=`${9.5*d}px system-ui`;
+  ctx.fillText(sim.pmus>0.5?'● Hasta eforu (tetik)':'○ Efor yok', 6*d, H-8*d);
+  ctx.fillStyle=TH['--stext'];
+  ctx.fillText('Cstat '+fmt(C*1000,0)+' mL/cmH₂O', W-120*d, 30*d);
+  ctx.fillText('Rinsp '+fmt(R,0)+' cmH₂O/L/s', W-120*d, 44*d);
+}
+
+/* ===================== ARAYÜZ ===================== */
+function renderBrandTabs(){
+  const el=$('#brandTabs'); el.innerHTML='';
+  BRANDS.forEach(b=>{
+    const x=document.createElement('button'); x.className='btab'+(b===brand?' active':'');
+    x.style.setProperty('--acc', b.theme.dacc);
+    x.innerHTML=`<b>${b.name}</b><small>${b.country} · ${b.models.length} model</small>`;
+    x.onclick=()=>{ selectBrand(b); };
+    el.appendChild(x);
+  });
+}
+function renderModelTabs(){
+  const el=$('#modelTabs'); el.innerHTML='<span class="lbl">Model:</span>';
+  el.style.setProperty('--acc', brand.theme.dacc);
+  brand.models.forEach(m=>{
+    const x=document.createElement('button'); x.className='mtab'+(m===model?' active':''); x.textContent=m;
+    x.onclick=()=>{ model=m; renderModelTabs(); renderHead(); renderEdu(); };
+    el.appendChild(x);
+  });
+}
+function selectBrand(b){
+  brand=b; model=b.models[0];
+  // aynı tipteki modu korumaya çalış
+  const t=curModeSafeType();
+  let idx=b.modes.findIndex(m=>m.t===t); if(idx<0) idx=0; modeIdx=idx;
+  applyTheme(); renderAll();
+  sim.adaptP = Math.max(sim.adaptP, 8);
+}
+function curModeSafeType(){ try{ return curMode().t; }catch(e){ return 'VC'; } }
+function applyTheme(){
+  const dv=$('#device'), th=brand.theme;
+  const map={dbg:'--dbg',dscr:'--dscr',dpanel:'--dpanel',dacc:'--dacc',dtext:'--dtext',dmuted:'--dmuted',cp:'--cp',cf:'--cf',cv:'--cv',dline:'--dline',drad:'--drad'};
+  for(const k in map) dv.style.setProperty(map[k], th[k]);
+  $('#lungBox').style.display = brand.lung ? '' : 'none';
+  readTheme();
+}
+function renderHead(){
+  const m=curMode(), ibw=IBW();
+  $('#dvBrand').innerHTML = `${brand.name.split(' / ').pop()}<span>${model}</span>`;
+  $('#dvMode').textContent = m.n;
+  $('#dvPt').innerHTML = `Yetişkin · ${pt.sex==='M'?'E':'K'} · ${pt.h} cm · İVA ${fmt(ibw,0)} kg · 6 mL/kg = <b>${fmt(ibw*6,0)} mL</b>`;
+}
+function renderModes(){
+  const el=$('#dvModes'); el.innerHTML='';
+  brand.modes.forEach((m,i)=>{
+    const b=document.createElement('button'); b.className='mbtn'+(i===modeIdx?' active':'')+(m.gen?' gen':''); b.textContent=m.n;
+    b.title=TYPE[m.t].ad;
+    b.onclick=()=>{ setMode(i); };
+    el.appendChild(b);
+  });
+}
+function setMode(i){
+  const old=curMode().t; modeIdx=i; const t=curMode().t;
+  if(t!==old){
+    if(t==='VS') sim.adaptP=Math.max(5,S.ps);
+    else if(adaptiveMand()||t==='AUTO'||t==='AVAPS') sim.adaptP = clamp(((t==='ASV'||t==='IASV')?asvTarget().vt:S.vt)/1000/patient().C*0.8, 6, 25);
+    if(t==='APRV'){ S.phigh = clamp(Math.round((sim.meas.pplatTrue||25)), 18, 30); }
+    sim.apnea=false; sim.lastMandT = sim.t - 60; sim.autoSpont=false;
+    if(t==='SMART' && S.ps<10) S.ps=14;
+    if(t==='SBT'){ if(curMode().m!=='CPAP') S.ps=Math.min(Math.max(S.ps,5),8); S.peep=Math.min(S.peep,8); }
+    sim.meas.pplat=null; sim.meas.pplatT=null; sim.meas.pplatHoldT=null; sim.meas.dp=null; sim.meas.cstat=null; sim.meas.res=null; // yeni modda hemen nefes başlasın
+  }
+  if(curMode().t==='SBT'){ sim.sbt={start:sim.t, status:'running', reason:'', paco2:(sim.abgD?sim.abgD.paco2:null)}; holdMsg('SBT başladı ('+S.sbtdur+' dk, hızlandırılmış). Başarısızlık kriterleri izleniyor…'); }
+  else sim.sbt=null;
+  closePop(); renderModes(); renderHead(); renderSettings(); renderEdu();
+}
+function setLabel(k){
+  const ml=curMode().lbl;
+  let l=(ml&&ml[k]) || (brand.labels&&brand.labels[k]) || PARAM[k].ad;
+  if(isNIV(curMode().t)){ if(k==='peep') l='EPAP'; if(k==='vt') l='Hedef Vt'; if(k==='ps') l='IPAP − EPAP (ΔP)'; if(k==='rr') l=curMode().t==='NIVT'?'Frekans (T)':'Yedek frekans'; }
+  if(curMode().t==='CPAP' && k==='peep') l='CPAP';
+  if(k==='pinsp' && brand.pinspAbs) l+=' (mutlak)';
+  return l;
+}
+function dispVal(k){ // görüntülenen değer
+  let v=S[k];
+  if(k==='pinsp' && brand.pinspAbs) v = S.pinsp + S.peep;
+  return v;
+}
+function settingKeys(){
+  const m=curMode(); let ks=[...TYPE[m.t].set];
+  if(m.t==='SIMV' && m.m==='PC') ks=ks.map(k=>k==='vt'?'pinsp':k);
+  if(m.t==='AUTO' && m.m==='PC') ks=['pinsp','ps','rr','ti','peep','fio2','pmax'];
+  if(m.t==='SBT' && m.m==='CPAP') ks=['peep','fio2','sbtdur'];
+  return ks;
+}
+function renderSettings(){
+  const top = brand.layout==='top';
+  const el = top? $('#dvSetTop') : $('#dvSetBot');
+  $('#dvSetTop').innerHTML=''; $('#dvSetBot').innerHTML='';
+  $('#dvSetTop').style.display= top?'':'none';
+  const auto = TYPE[curMode().t].auto||[];
+  settingKeys().forEach(k=>{
+    const p=PARAM[k]; const b=document.createElement('button');
+    b.className='setc'+(auto.includes(k)?' auto':'')+(popKey===k?' editing':'');
+    b.innerHTML=`<span class="k">${setLabel(k)}${auto.includes(k)?' · Auto':''}</span><span class="v">${fmt(dispVal(k),p.d)}</span><span class="u">${p.u}</span>`;
+    b.title=p.ad+' — '+p.tip.replace(/<[^>]+>/g,'');
+    b.onclick=()=>openPop(k);
+    el.appendChild(b);
+  });
+  // bilgi satırı
+  const t=curMode().t; let info='';
+  if(t==='ASV'||t==='IASV'){ const a=asvTarget(); info=`Hedef MV ${fmt(a.MV,1)} L/dk → cihazın seçtiği: f ${fmt(a.f,0)}/dk, Vt ${fmt(a.vt,0)} mL (${fmt(a.vt/IBW(),1)} mL/kg), Pinsp ${fmt(sim.adaptP,0)}`; }
+  else if(t==='HFOT'){ const A=sim.abgD, rr=sim.meas.rr||0; const rox = (A&&rr)? (A.spo2/S.fio2*100)/rr : null; info=`Akım ${S.hfflow} L/dk → yaklaşık PEEP etkisi ${fmt(S.hfflow*0.06,1)} cmH₂O · ROX indeksi ${fmt(rox,2)} (≥4,88 iyi) · Mekanik nefes YOK`; }
+  else if(t==='NIVS'){ info=`IPAP ${fmt(S.peep+S.ps,0)} / EPAP ${S.peep} cmH₂O · S modu: yalnızca hasta tetiklemeli, <b>yedek frekans YOK</b> · kaçak ~%15`; }
+  else if(t==='NIVT'){ info=`IPAP ${fmt(S.peep+S.ps,0)} / EPAP ${S.peep} cmH₂O · T modu: ${S.rr}/dk sabit, Ti ${fmt(S.ti,2)} s · hasta eforu tetiklemez`; }
+  else if(t==='AVAPS'){ info=`Hedef Vt ${S.vt} mL → otomatik IPAP ${fmt(S.peep+sim.adaptP,0)} cmH₂O (EPAP ${S.peep}) · yedek frekans ${S.rr}/dk · kaçak ~%15`; }
+  else if(t==='SBT'){ info=sbtInfo(); }
+  else if(t==='NIV'){ info=`IPAP ${fmt(S.peep+S.ps,0)} / EPAP ${S.peep} cmH₂O · Yedek frekans ${S.rr}/dk · Tahmini kaçak ~%15 (VTi > VTe)`; }
+  else if(t==='MMV'){ info=`Hedef MV ${fmt(S.vt*S.rr/1000,1)} L/dk · Son 30 sn spontan+zorunlu MV ${fmt(mmvLive(),1)} L/dk → ${ventParams().rr>0?'zorunlu nefesler AKTİF':'hasta hedefi karşılıyor, zorunlu nefes yok'}`; }
+  else if(t==='AUTO'){ info=`Automode durumu: <b>${sim.autoSpont?'DESTEK (hasta tetikliyor)':'KONTROL'}</b> · ${curMode().m==='PC'?'':'otomatik basınç '+fmt(sim.adaptP,0)+' cmH₂O'}`; }
+  else if(t==='PAV'){ info=`Destek = %${S.pav} × hasta eforu · Anlık Pmus ${fmt(sim.pmus,1)} cmH₂O ${pt.eff===0||pt.spont===0?'⚠ Hasta eforu yok → destek yok (eğitmen panelinden eforu açın)':''}`; }
+  else if(t==='SMART'){ info=`SmartCare/PS: PS otomatik ${S.ps} cmH₂O · hedef bölge RR 15–30, Vt ≥ ${fmt(Math.max(300,4.5*IBW()),0)} mL ${pt.spont===0?'⚠ hasta eforu yok':''}`; }
+  else if(t==='PRVC'||t==='VS'||(t==='SIMV'&&curMode().m==='PRVC')) info=`Otomatik ayarlanan basınç: ${fmt(sim.adaptP,0)} cmH₂O (PEEP üzeri)`;
+  else if(t==='APRV'){ info=`Döngü: ${fmt(60/(S.thigh+S.tlow),1)} salınım/dk · Ekspirasyon sonu akım / tepe akım: ${fmt((sim.meas.aprvRatio||0)*100,0)}% (hedef %50–75)`; }
+  else { const vp=ventParams(); if(vp.rr>0){ const te=60/vp.rr-vp.ti; info=`I:E = 1:${fmt(te/vp.ti,1)} · Te ${fmt(te,2)} s · 3τ (=3·R·C) ${fmt(3*patient().R*patient().C,2)} s ${te<3*patient().R*patient().C?'⚠ Te < 3τ: hava hapsi riski':''}`; } }
+  if(!(sim.holdNote && sim.t-sim.holdNoteT<8)) $('#dvInfo').innerHTML=info;
+}
+
+/* Ayar popup + döner düğme */
+let popKey=null, popVal=0;
+function openPop(k){
+  const p=PARAM[k]; popKey=k; popVal=dispVal(k);
+  let min=p.min, max=p.max;
+  if(k==='pinsp' && brand.pinspAbs){ min=S.peep+4; max=S.peep+p.max; }
+  const knob = brand.knob ? `<svg class="knob" id="knob" width="120" height="120" viewBox="0 0 120 120">
+      <circle cx="60" cy="60" r="52" fill="var(--dscr)" stroke="var(--dline)" stroke-width="3"/>
+      <circle cx="60" cy="60" r="40" fill="var(--dpanel)" stroke="var(--dacc)" stroke-width="2"/>
+      <g id="knobInd"><line x1="60" y1="60" x2="60" y2="26" stroke="var(--dacc)" stroke-width="5" stroke-linecap="round"/></g></svg>
+      <div style="text-align:center;font-size:11px;color:var(--dmuted)">Düğmeyi sürükleyin veya fare tekerleğini çevirin</div>` : '';
+  const pop=$('#dvPop');
+  pop.innerHTML = `<h3>${setLabel(k)} <span style="font-weight:400;color:var(--dmuted);font-size:12px">· ${p.ad}</span></h3>
+    <div class="cur">Mevcut: ${fmt(dispVal(k),p.d)} ${p.u}</div>
+    <div class="big"><span id="popV">${fmt(popVal,p.d)}</span> <span style="font-size:15px">${p.u}</span></div>
+    ${knob}
+    <div class="row"><button id="popM">−</button><input type="range" id="popR" min="${min}" max="${max}" step="${p.step}" value="${popVal}"><button id="popP">+</button></div>
+    <div class="tip">💡 ${p.tip}${k==='pinsp'&&brand.pinspAbs?'<br><b>Bu cihazda Pinsp mutlak değerdir: PEEP üzeri ΔP = Pinsp − PEEP.</b>':''}</div>
+    <div class="act"><button id="popC">İptal</button><button class="ok" id="popOk">${brand.confirm||'Onayla'}</button></div>`;
+  pop.classList.remove('hidden');
+  const upd=v=>{ popVal=clamp(Math.round(v/p.step)*p.step, min, max); $('#popV').textContent=fmt(popVal,p.d); $('#popR').value=popVal;
+    const ind=$('#knobInd'); if(ind) ind.setAttribute('transform',`rotate(${(popVal-min)/(max-min)*270-135} 60 60)`); };
+  upd(popVal);
+  $('#popR').oninput=e=>upd(+e.target.value);
+  $('#popM').onclick=()=>upd(popVal-p.step); $('#popP').onclick=()=>upd(popVal+p.step);
+  $('#popC').onclick=closePop;
+  $('#popOk').onclick=()=>{ let v=popVal; if(k==='pinsp'&&brand.pinspAbs) v=popVal-S.peep; S[k]=v; if(k==='vt'||k==='mvpct') {} closePop(); renderSettings(); renderEdu(); };
+  const kn=$('#knob');
+  if(kn){
+    let dragY=null, acc=0;
+    kn.onpointerdown=e=>{ dragY=e.clientY; acc=0; kn.setPointerCapture(e.pointerId); };
+    kn.onpointermove=e=>{ if(dragY==null) return; acc+=(dragY-e.clientY); dragY=e.clientY; while(Math.abs(acc)>=6){ upd(popVal+Math.sign(acc)*p.step); acc-=Math.sign(acc)*6; } };
+    kn.onpointerup=()=>{ dragY=null; };
+    kn.onwheel=e=>{ e.preventDefault(); upd(popVal+(e.deltaY<0?1:-1)*p.step); };
+  }
+  renderSettings();
+}
+function closePop(){ popKey=null; $('#dvPop').classList.add('hidden'); renderSettings(); }
+
+/* Monitör değerleri */
+const NUMS = [
+ ['ppeak','Ppeak','cmH₂O',0,'p','Tepe hava yolu basıncı: rezistans + elastik basınç. Yüksek Ppeak + normal Pplat → hava yolu/tüp sorunu.'],
+ ['pplat','Pplat','cmH₂O',0,'p','Plato basınç = alveolar basınç (inspiratuvar tutma ile ölçülür). Hedef ≤30 cmH₂O.'],
+ ['pmean','Pmean','cmH₂O',0,'p','Ortalama hava yolu basıncı; oksijenasyonla ilişkilidir.'],
+ ['peepTot','PEEPtot','cmH₂O',1,'p','Toplam PEEP = ayarlanan PEEP + auto-PEEP. Kesin ölçüm için Eksp. Hold kullanın.'],
+ ['dp','ΔP (driv.)','cmH₂O',0,'p','Driving pressure = Pplat − PEEP. ≤15 cmH₂O hedeflenir; ARDS\'de mortaliteyle en güçlü ilişkili parametre.'],
+ ['vte','VTe','mL',0,'vv','Ekspiratuvar tidal volüm (hastadan geri gelen hacim).'],
+ ['vtkg','VT/kg İVA','mL/kg',1,'vv','Tidal volüm / ideal vücut ağırlığı. Hedef 6 (4–8) mL/kg.'],
+ ['mv','MV','L/dk',1,'vv','Dakika ventilasyonu = Vt × f. PaCO₂ ile ters orantılıdır.'],
+ ['rr','f top','/dk',0,'f','Toplam solunum sayısı (zorunlu + hasta tetiklemeli).'],
+ ['cstat','Cstat','mL/cmH₂O',0,'f','Statik kompliyans = Vt / (Pplat − PEEPtot). Normal 50–100; ARDS\'de <40.'],
+ ['res','Rinsp','cmH₂O/L/s',0,'f','İnspiratuvar rezistans = (Ppeak − Pplat) / akım. Entübe erişkinde normal 5–10; >15 yüksek.'],
+ ['rsbi','RSBI','',0,'f','Hızlı yüzeyel solunum indeksi = f / Vt(L). <105 weaning başarısını öngörür (PS/CPAP\'ta anlamlı).']
+];
+function renderNumsSkeleton(){
+  const el=$('#dvNums'); el.innerHTML='';
+  NUMS.forEach(n=>{ const d=document.createElement('div'); d.className='num '+n[4]; d.id='n_'+n[0]; d.title=n[5];
+    d.innerHTML=`<div class="k"><span>${n[1]}</span><span>${n[2]}</span></div><div class="v">--</div>`; el.appendChild(d); });
+}
+function updateMonitor(){
+  const M=sim.meas, ibw=IBW();
+  const vals={...M, vtkg: M.vte!=null? M.vte/ibw : null};
+  NUMS.forEach(n=>{
+    const el=$('#n_'+n[0]); if(!el) return;
+    let v=vals[n[0]];
+    el.querySelector('.v').textContent = (v==null)?'--':fmt(v,n[3]);
+    let bad=false;
+    if(n[0]==='pplat') bad=v!=null&&v>30;
+    if(n[0]==='dp') bad=v!=null&&v>15;
+    if(n[0]==='vtkg') bad=v!=null&&(v>8.5||v<4);
+    if(n[0]==='ppeak') bad=v!=null&&v>=S.pmax-1;
+    if(n[0]==='peepTot') bad=(M.autoPeep||0)>2;
+    if(n[0]==='rsbi') bad=v!=null&&v>105;
+    if(n[0]==='mv') bad=v!=null&&v<4;
+    el.classList.toggle('alarm',bad);
+  });
+  const pl=$('#n_pplat .k span'); if(pl) pl.textContent = M.pplat==null?'Pplat (Hold?)':'Pplat';
+  // alarmlar
+  const al=[];
+  const D=sim.abgD;
+  if(M.pLimited||(M.ppeak||0)>=S.pmax-0.5) al.push(['hi','Paw yüksek!']);
+  if(sim.apnea) al.push(['hi','APNE – yedek vent.']);
+  if(D && D.spo2<88) al.push(['hi','SpO₂ düşük']);
+  else if(D && D.spo2<TG().spo2[0]) al.push(['med','SpO₂ < '+TG().spo2[0]]);
+  if(EV.extub && (M.vte||0)<100) al.push(['hi','VTe düşük / kaçak']);
+  if(sim.sbt && sim.sbt.status==='fail' && curMode().t==='SBT') al.push(['hi','SBT başarısız']);
+  if(sim.sbt && sim.sbt.status==='pass' && curMode().t==='SBT') al.push(['lo','SBT başarılı']);
+  if(curMode().t==='NIVS' && sim.apnea) al.push(['hi','APNE – S modunda yedek yok!']);
+  if(curMode().t==='HFOT' && sim.apnea) al.push(['hi','APNE – HFOT ventilasyon sağlamaz!']);
+  if(D && D.ph<7.2) al.push(['hi','Ağır asidemi']);
+  if((M.mv||9)<4) al.push(['hi','MV düşük']);
+  if((M.pplatTrue||0)>30) al.push(['med','Pplat > 30']);
+  if(M.dp!=null && M.dp>15) al.push(['med','ΔP > 15']);
+  if(M.vte!=null && M.vte/ibw>8.5) al.push(['med','Vt > 8 mL/kg']);
+  if((M.autoPeep||0)>2 && curMode().t!=='APRV') al.push(['med','Auto-PEEP / hava hapsi']);
+  if(sim.missed.length>=2) al.push(['med','Etkisiz tetikleme (asenkroni)']);
+  if(D && S.fio2>=60 && D.spo2>97 && !(sim.cohb>0.05)) al.push(['lo','Hiperoksi? FiO₂↓']);
+  $('#dvAlarms').innerHTML = al.length? al.map(a=>`<span class="alm ${a[0]}">${a[1]}</span>`).join('') : '<span class="alm lo" style="background:#2e7d32">Alarm yok</span>';
+  const tt=Math.floor(sim.t); $('#dvClock').textContent=String(Math.floor(tt/60)).padStart(2,'0')+':'+String(tt%60).padStart(2,'0');
+  // APRV oranı
+  if(curMode().t==='APRV'){ /* basit: Tlow sonunda akım/tepe akım */ }
+}
+
+/* ===================== KAN GAZI PANELİ ===================== */
+const ABGROWS = [
+ ['ph','pH',2,7.35,7.45,'7,35–7,45'],
+ ['paco2','PaCO₂',0,35,45,'35–45 mmHg'],
+ ['pao2','PaO₂',0,80,100,'80–100 mmHg'],
+ ['hco3','HCO₃⁻',1,22,26,'22–26 mmol/L'],
+ ['be','BE',1,-2,2,'−2/+2'],
+ ['sao2','SaO₂ (ko-oks.)',1,94,100,'>%94'],
+ ['cohb','COHb',1,0,3,'<%3 (sigara <%10)'],
+ ['lac','Laktat',1,0,2,'<2 mmol/L'],
+ ['k','K⁺',1,3.5,5.0,'3,5–5,0'],
+ ['pf','PaO₂/FiO₂',0,300,9999,'>300'],
+ ['aa','A-a gradyanı',0,0,25,'<~15–25 (yaş, FiO₂)'],
+ ['fio2','FiO₂',0,21,100,'%']
+];
+function renderABG(){
+  const A=sim.abgD, tb=$('#abgTable');
+  if(!A){ tb.innerHTML='<tr><td>İlk nefesler bekleniyor…</td></tr>'; return; }
+  const copd=scenKey==='copd';
+  tb.innerHTML = ABGROWS.map(r=>{
+    let v=A[r[0]], lo=r[3], hi=r[4], c='nm', f='';
+    if(r[0]==='pao2' && S.fio2>21){ hi=9999; }
+    if(r[0]==='aa' && S.fio2>30){ hi=9999; }
+    if(r[0]==='sao2'){ lo=TG().spo2[0]; }
+    if(r[0]==='paco2'){ lo=TG().co2[0]; hi=TG().co2[1]; }
+    if(r[0]!=='fio2'){ if(v<lo){c='lo';f='↓';} else if(v>hi){c='hi';f='↑';} }
+    const pre = (r[0]==='pao2'&&v>150&&S.fio2>40) ? '<span title="Gereksiz yüksek: hiperoksi">⚠</span> ':'';
+    return `<tr><td>${r[1]}</td><td class="v ${c}">${pre}${fmt(v,r[2])}</td><td class="fl ${c}">${f}</td><td class="r">${r[5]}</td></tr>`;
+  }).join('');
+  $('#spo2').textContent=fmt(Math.min(100,A.spo2),0);
+  $('#spo2').className='v '+(A.spo2<TG().spo2[0]?'hi':'nm');
+  $('#etco2').textContent=fmt(A.etco2,0);
+  $('#abgMeta').innerHTML=`${SCEN[scenKey].name}<br>${brand.name} ${model} · ${curMode().n} · sim. süre ${fmt(sim.t/60,1)} dk`;
+  const it=interpret(A);
+  $('#abgInterp').innerHTML=it.txt;
+  $('#abgSugg').innerHTML=it.sugg.map(s=>`<li>${s}</li>`).join('') || '<li>Hedefler içinde. Ayarları koruyun ve trendi izleyin. ✔</li>';
+}
+
+function interpret(A){
+  const out=[], sugg=[], M=sim.meas, ibw=IBW(), copd=scenKey==='copd';
+  const ph=A.ph, pc=A.paco2, hc=A.hco3;
+  let prim='';
+  if(ph<7.35){
+    if(pc>45 && hc<22) prim='<b>Mikst (solunumsal + metabolik) asidoz</b>';
+    else if(pc>45) prim = hc>24+0.1*(pc-40)+3 ? '<b>Solunumsal asidoz</b> (metabolik kompanzasyonlu – kronik?)' : '<b>Akut solunumsal asidoz</b>';
+    else if(hc<22){ const exp=1.5*hc+8; prim='<b>Metabolik asidoz</b>'; prim+= pc>exp+2? ' + <b>yetersiz solunumsal kompanzasyon</b> (eşlik eden solunumsal asidoz)': pc<exp-2? ' + solunumsal alkaloz':' (uygun kompanzasyon)'; prim+=` <br><span style="color:var(--muted)">Winter: beklenen PaCO₂ = 1,5×${fmt(hc,0)}+8 = ${fmt(exp,0)} ± 2</span>`; }
+    else prim='Asidemi';
+  } else if(ph>7.45){
+    if(pc<35 && hc>26) prim='<b>Mikst alkaloz</b>';
+    else if(pc<35) prim='<b>Solunumsal alkaloz</b> (aşırı ventilasyon?)';
+    else if(hc>26) prim = copd? '<b>Metabolik alkaloz – posthiperkapnik</b> (kronik HCO₃⁻ yüksekken PaCO₂ hızlı düşürüldü)' : '<b>Metabolik alkaloz</b>';
+    else prim='Alkalemi';
+  } else {
+    if(pc>45 && hc>26) prim='pH normal: <b>kompanse solunumsal asidoz</b> veya mikst bozukluk';
+    else if(pc<35 && hc<22) prim='pH normal: <b>kompanse metabolik asidoz</b> veya mikst bozukluk';
+    else prim='<b>Asit-baz dengesi normal sınırlarda</b>';
+  }
+  out.push(prim);
+  // oksijenasyon
+  const pf=A.pf; let ox='';
+  if(pf>=300) ox='Oksijenasyon normal (P/F '+fmt(pf,0)+')';
+  else if(pf>=200) ox='<b>Hafif</b> oksijenasyon bozukluğu (P/F 200–300)';
+  else if(pf>=100) ox='<b>Orta</b> oksijenasyon bozukluğu (P/F 100–200)';
+  else ox='<b>Ağır</b> oksijenasyon bozukluğu (P/F <100)';
+  if(pf<300 && (M.peepTot||S.peep)>=5) ox+=' — akut başlangıç + bilateral infiltrat varsa ARDS (Berlin) açısından değerlendirin';
+  out.push(ox);
+  out.push(`<span style="color:var(--muted)">PaCO₂ − EtCO₂ = ${fmt(pc-A.etco2,0)} mmHg ${pc-A.etco2>8?'(↑ ölü boşluk)':''} · tahmini şant %${fmt(A.shunt*100,0)}</span>`);
+
+  // Öneriler
+  const t=curMode().t;
+  const phLow = copd?7.30:7.30;
+  const closed = (t==='ASV'||t==='IASV');
+  if(closed && pc>45 && ph<7.35) sugg.push('Kapalı döngü modda RR/Vt girilmez → <b>%MinVol\'ü artırın</b> (ör. %120–200). Yüksek ölü boşluklu hastada %100 yetersiz kalır.');
+  else if(ph<7.25 && pc>45) sugg.push('pH < 7,25 ve PaCO₂ yüksek → <b>dakika ventilasyonunu artırın</b> (önce RR; Vt\'yi 8 mL/kg üzerine çıkarmayın).');
+  else if(ph<phLow && pc>45 && !copd && !closed) sugg.push('Solunumsal asidoz → RR\'yi artırarak MV\'yi yükseltin. ARDS\'de pH ≥7,25 ise permisif hiperkapni kabul edilebilir.');
+  if(hc<18 && pc>1.5*hc+10) sugg.push('Metabolik asidozda solunumsal kompanzasyon yetersiz → <b>'+(closed?'%MinVol\'ü':'RR\'yi')+' belirgin artırın</b> (hedef PaCO₂ ≈ '+fmt(1.5*hc+8,0)+').');
+  const tg=TG();
+  if(pc<tg.co2[0]-2 && !(hc<20)) sugg.push('PaCO₂ hedefin altında ('+tg.co2[0]+'–'+tg.co2[1]+') → RR veya Vt\'yi azaltın.'+(scenKey==='tbi'?' <b>KİBAS\'ta aşırı hiperventilasyon serebral vazokonstriksiyon ve iskemi yapar!</b>':''));
+  if(pc>tg.co2[1] && ph>=7.25 && !closed && !copd && tg.co2[1]<45) sugg.push('PaCO₂ bu hasta için hedefin üstünde ('+tg.co2[0]+'–'+tg.co2[1]+') → MV\'yi artırın.');
+  if((sim.cohb||0)>0.08) sugg.push('<b>COHb %'+fmt(sim.cohb*100,0)+': SpO₂ YANILTICI şekilde normal görünür!</b> Ko-oksimetrik SaO₂\'ye bakın. FiO₂ %100 (COHb yarılanma ömrünü ~5 saatten ~75 dk\'ya indirir), hiperbarik O₂ ve siyanür zehirlenmesini (laktat ↑) değerlendirin.');
+  if(sim.sbt && t==='SBT'){ if(sim.sbt.status==='fail') sugg.push('<b>SBT başarısız ('+sim.sbt.reason+')</b> → hastayı önceki tam destek moduna alın; başarısızlık nedenini (sıvı yükü, kas güçsüzlüğü, sekresyon, kalp yetmezliği, sedasyon) araştırın.'); else if(sim.sbt.status==='pass') sugg.push('SBT başarılı → ekstübasyon kriterlerini değerlendirin; yüksek riskli hastada ekstübasyon sonrası NIV/HFOT planlayın.'); }
+  if(EV.extub) sugg.push('VTe ve EtCO₂ ≈ 0 → <b>tüp yerinden çıkmış olabilir!</b> Hastayı ambu + %100 O₂ ile solutun, yeniden entübasyon.');
+  if(copd && ph>7.45) sugg.push('Posthiperkapnik alkaloz: KOAH\'ta PaCO₂\'yi hastanın bazal değerine (≈55–60) hedefleyin; MV\'yi azaltın.');
+  if(A.spo2<tg.spo2[0]){
+    if(S.fio2<60) sugg.push('Hipoksemi → <b>FiO₂\'yi artırın</b>'+(['ards','pneu'].includes(scenKey)?' ve <b>PEEP\'i artırmayı</b> değerlendirin (PEEP/FiO₂ tablosu).':'.'));
+    else sugg.push('FiO₂ zaten yüksek → <b>PEEP\'i artırın</b> (recruitment). Ağır vakada prone pozisyon, nöromüsküler bloker düşünün. DOPE\'u kontrol edin.');
+  }
+  if(A.pao2>120 && S.fio2>30 && !((sim.cohb||0)>0.05)) sugg.push('PaO₂ gereğinden yüksek (hiperoksi) → <b>FiO₂\'yi kademeli azaltın</b> (SpO₂ %92–96).');
+  if((M.pplatTrue||0)>30) sugg.push('Pplat > 30 → <b>Vt\'yi azaltın</b> (6 → 4 mL/kg\'a kadar) ya da basıncı düşürün; barotravma riski.');
+  if(M.dp!=null && M.dp>15 && (M.pplatTrue||0)<=30) sugg.push('Driving pressure > 15 → Vt\'yi azaltın veya PEEP titrasyonu ile kompliyansı iyileştirin.');
+  if(M.vte!=null && M.vte/ibw>8.5 && t!=='PS') sugg.push('Vt > 8 mL/kg İVA → akciğer koruyucu ventilasyon için Vt\'yi düşürün (İVA: '+fmt(ibw,0)+' kg).');
+  if((M.autoPeep||0)>2 && t!=='APRV') sugg.push('<b>Auto-PEEP</b> (~'+fmt(M.autoPeep,1)+' cmH₂O) → RR\'yi azaltın, Ti\'yi kısaltın (Te\'yi uzatın), bronkodilatör. Eksp. Hold ile doğrulayın.');
+  if(sim.missed.length>=2) sugg.push('Etkisiz tetikleme: auto-PEEP hastanın eforunu boşa çıkarıyor. Hava hapsini azaltın; dikkatle harici PEEP\'i auto-PEEP\'in ~%80\'ine çıkarmak tetiklemeyi kolaylaştırabilir.');
+  if(sim.apnea) sugg.push('APNE: hasta spontan solumuyor → kontrol moduna (VC/PC/PRVC) geçin; sedasyonu gözden geçirin.');
+  if(scenKey==='wean' && (t==='PS') && M.rsbi!=null){ sugg.push(M.rsbi<105 && S.ps<=8 ? 'RSBI '+fmt(M.rsbi,0)+' (<105) ve PS ≤8: SBT olumlu görünüyor → ekstübasyon değerlendirmesi.' : 'Weaning: PS\'yi 5–8 cmH₂O\'ya indirip RSBI ve hasta konforunu izleyin.'); }
+  if(A.lac>2) sugg.push('Laktat yüksek ('+fmt(A.lac,1)+') → doku perfüzyonu/sepsis yönetimi; ventilatör tek başına çözmez.');
+  return {txt:out.join('<br>'), sugg};
+}
+
+function takeABG(){
+  const A=sim.abgD; if(!A) return;
+  const m=curMode(), ks=settingKeys().filter(k=>k!=='pmax').map(k=>`${setLabel(k)} ${fmt(dispVal(k),PARAM[k].d)}`).join(', ');
+  const tr=document.createElement('tr');
+  const tt=Math.floor(sim.t);
+  tr.innerHTML=`<td>${Math.floor(tt/60)}:${String(tt%60).padStart(2,'0')}</td><td>${fmt(A.ph,2)}</td><td>${fmt(A.paco2,0)}</td><td>${fmt(A.pao2,0)}</td><td>${fmt(A.hco3,0)}</td><td title="${m.n}: ${ks}" style="cursor:help">ⓘ</td>`;
+  const tb=$('#histT'); tb.insertBefore(tr, tb.rows[1]||null);
+  while(tb.rows.length>13) tb.deleteRow(tb.rows.length-1);
+}
+
+/* ===================== EĞİTİM KARTLARI ===================== */
+function renderEdu(){
+  const m=curMode(), T=TYPE[m.t], ibw=IBW(), sc=SCEN[scenKey];
+  $('#edu').innerHTML = `
+  <div class="card"><h4>📘 Mod: ${m.n} — ${T.ad}</h4>${T.txt}${m.note?`<p style="margin:6px 0 0;color:var(--warn)">${m.note}</p>`:''}
+    <p style="margin:6px 0 0"><b>Ayarlanan parametreler:</b> ${settingKeys().map(k=>setLabel(k)).join(', ')}</p></div>
+  <div class="card"><h4>🏷 ${brand.name} (${brand.country}) · ${model}</h4>${brand.info}
+    <p style="margin:6px 0"><b>Model notu:</b> ${brand.modelNotes[model]||''}</p>
+    <p style="margin:6px 0 0;background:#1b2330;padding:6px 8px;border-radius:6px">${brand.pearl}</p></div>
+  <div class="card"><h4>🧮 Hızlı formüller</h4><div class="kv">
+    <span>İVA (erkek)</span><span>50 + 0,91 × (boy − 152,4)</span>
+    <span>İVA (kadın)</span><span>45,5 + 0,91 × (boy − 152,4)</span>
+    <span>Bu hasta</span><span><b>${fmt(ibw,1)} kg</b> → 6 mL/kg = <b>${fmt(ibw*6,0)} mL</b>, 8 mL/kg = ${fmt(ibw*8,0)} mL</span>
+    <span>Driving P</span><span>Pplat − PEEP (≤15)</span>
+    <span>Cstat</span><span>Vt / (Pplat − PEEPtot)</span>
+    <span>Rinsp</span><span>(Ppeak − Pplat) / akım</span>
+    <span>Yeni RR</span><span>RR × PaCO₂ mevcut / PaCO₂ hedef</span>
+    <span>PAO₂</span><span>FiO₂×(760−47) − PaCO₂/0,8</span>
+    <span>Winter</span><span>PaCO₂ = 1,5×HCO₃⁻ + 8 ± 2</span>
+    <span>RSBI</span><span>f / Vt(L) &lt; 105</span></div></div>
+  <div class="card"><h4>🚨 Ventile hastada ani kötüleşme: DOPE</h4><ul>
+    <li><b>D</b>isplacement – tüp yer değiştirmesi (EtCO₂ kaybı, tek taraflı ses)</li>
+    <li><b>O</b>bstruction – sekresyon/tıkaç, tüp kıvrılması (Ppeak ↑, Pplat normal)</li>
+    <li><b>P</b>neumothorax – Ppeak ve Pplat birlikte ↑, hipotansiyon</li>
+    <li><b>E</b>quipment – devre, cihaz, gaz kaynağı arızası</li></ul>
+    <p style="margin:4px 0 0">Şüphede: hastayı ventilatörden ayırıp <b>%100 O₂ ile ambu</b> ile solutun. (+ <b>S</b>tacked breaths: auto-PEEP)</p></div>
+  <div class="card"><h4>🎯 Senaryo: ${sc.name}</h4>${sc.goal}
+    <p style="margin:6px 0 0;color:var(--muted)">Model parametreleri: C = ${fmt(sc.C*1000,0)} mL/cmH₂O, R = ${sc.R} cmH₂O/L/s, τ = R×C = ${fmt(sc.R*sc.C,2)} s, VCO₂ = ${sc.vco2} mL/dk, bazal HCO₃⁻ = ${sc.hco3}</p></div>
+  <div class="card"><h4>🧭 Nasıl kullanılır?</h4><ul>
+    <li>Üstteki sekmelerden <b>marka</b>, altındaki çiplerden <b>model</b> seçin.</li>
+    <li>Cihaz ekranındaki mod düğmeleriyle <b>modu</b> değiştirin.</li>
+    <li>Ayar kutucuğuna tıklayın → ${'düğme/kaydırıcı'} ile değiştirin → <b>onaylayın</b>. Her ayarın eğitici açıklaması pencerede görünür.</li>
+    <li>Monitör değerlerinin ve alarmların üzerine gelin: kısa açıklama görünür.</li>
+    <li>İnsp./Eksp. Hold ile Pplat ve auto-PEEP ölçün.</li>
+    <li>Sağdaki kan gazının değişimini izleyin, "Kan gazı örneği al" ile kaydedin ve ayarların etkisini karşılaştırın.</li></ul></div>`;
+}
+
+/* ===================== EĞİTMEN PANELİ ===================== */
+function renderGoal(){ $('#goal').innerHTML = '🎯 <b>Görev:</b> '+SCEN[scenKey].goal; }
+function initTrainer(){
+  const sel=$('#scenSel'); let n=0;
+  sel.innerHTML=Object.entries(SCEN_GRP).map(([g,ks])=>`<optgroup label="${g}">`+ks.map(k=>`<option value="${k}">${++n}. ${SCEN[k].name}</option>`).join('')+'</optgroup>').join('');
+  sel.onchange=()=>{ scenKey=sel.value; Object.keys(EV).forEach(k=>EV[k]=false); hiddenEv=null; renderEvents(); const s=SCEN[scenKey]; pt.spont=s.spont; pt.eff=s.eff; syncEff(); S={...DEF}; { const st=s.start||'VC'; let i=brand.modes.findIndex(m=>m.t===st); if(i<0) i=brand.modes.findIndex(m=>m.t==='VC'); modeIdx = i<0?0:i; } resetSim(); renderAll(); };
+  $('#sexSel').onchange=e=>{ pt.sex=e.target.value; renderHead(); renderEdu(); };
+  $('#hgt').onchange=e=>{ pt.h=clamp(+e.target.value||175,140,210); e.target.value=pt.h; renderHead(); renderEdu(); };
+  $('#effRate').oninput=e=>{ pt.spont=+e.target.value; if(pt.spont>0&&pt.eff===0){pt.eff=5;} syncEff(); };
+  $('#effAmp').oninput=e=>{ pt.eff=+e.target.value; syncEff(); };
+  $('#btnPause').onclick=()=>{ paused=!paused; $('#btnPause').textContent=paused?'▶ Devam':'⏸ Duraklat'; };
+  $('#btnReset').onclick=()=>{ S={...DEF}; resetSim(); renderAll(); $('#histT').innerHTML='<tr><th>Süre</th><th>pH</th><th>PaCO₂</th><th>PaO₂</th><th>HCO₃</th><th>Ayar</th></tr>'; };
+  $('#btnProt').onclick=applyProtective;
+  $('#btnABG').onclick=takeABG;
+  $('#btnIH').onclick=()=>{ sim.inspHoldReq=true; holdMsg('İnsp. hold bir sonraki nefeste yapılacak…'); };
+  $('#btnEH').onclick=()=>{ sim.expHoldReq=true; holdMsg('Eksp. hold bir sonraki nefesten önce yapılacak…'); };
+  $('#btnFreeze').onclick=()=>{ frozen=!frozen; $('#btnFreeze').textContent=frozen?'▶ Eğriyi çöz':'❄ Eğriyi dondur'; };
+  $('#loopSw').onclick=()=>{ loopType = loopType==='PV'?'FV':'PV'; $('#loopTtl').textContent = loopType==='PV'?'P-V döngüsü':'Akım-Hacim döngüsü'; };
+}
+function renderEvents(){
+  const el=$('#evRow');
+  el.innerHTML='<span class="lbl">⚡ Acil olay (DOPE pratiği):</span>'+Object.keys(EVINFO).map(k=>`<button class="evb ${EV[k]&&k!==hiddenEv?'on':''}" data-k="${k}" title="${EVINFO[k][1]}">${EVINFO[k][0]}</button>`).join('')
+   +'<button class="evb g" id="evRand" title="Rastgele bir olay gizlice başlatılır; monitör ve kan gazından tanıyın">🎲 Gizli olay</button><button class="evb g" id="evShow">👁 Cevabı göster</button><button class="evb g" id="evFix">🩹 Hepsini düzelt</button>';
+  el.querySelectorAll('.evb[data-k]').forEach(b=>b.onclick=()=>{ const k=b.dataset.k; EV[k]=!EV[k]; if(hiddenEv===k) hiddenEv=null; holdMsg((EV[k]?'Olay başladı: ':'Düzeltildi: ')+EVINFO[k][0]); renderEvents(); });
+  $('#evRand').onclick=()=>{ Object.keys(EV).forEach(k=>EV[k]=false); const ks=Object.keys(EVINFO); hiddenEv=ks[Math.floor(Math.random()*ks.length)]; EV[hiddenEv]=true; holdMsg('Gizli bir olay başladı. Alarmları, eğrileri, basınçları ve kan gazını inceleyin: tanınız ne?'); renderEvents(); };
+  $('#evShow').onclick=()=>{ const k=hiddenEv||Object.keys(EV).find(x=>EV[x]); holdMsg(k? 'Cevap: '+EVINFO[k][0]+' — '+EVINFO[k][1] : 'Aktif olay yok.'); };
+  $('#evFix').onclick=()=>{ Object.keys(EV).forEach(k=>EV[k]=false); hiddenEv=null; holdMsg('Tüm olaylar düzeltildi.'); renderEvents(); };
+}
+function syncEff(){ $('#effRate').value=pt.spont; $('#effAmp').value=pt.eff; $('#effRateV').textContent=pt.spont+'/dk'; $('#effAmpV').textContent=pt.eff+' cmH₂O'; }
+function applyProtective(){
+  const p=SCEN[scenKey].prot, ibw=IBW();
+  if(p.vtKg) S.vt = Math.round(p.vtKg*ibw/10)*10;
+  ['rr','ti','peep','fio2','ps','pmax','ets'].forEach(k=>{ if(p[k]!=null) S[k]=p[k]; });
+  S.pinsp = clamp(Math.round(S.vt/1000/SCEN[scenKey].C),8,30);
+  let idx = brand.modes.findIndex(m=>m.t===p.type); if(idx<0) idx=0;
+  if(p.type==='PS'){ if(pt.spont===0){ pt.spont=16; pt.eff=6; syncEff(); } }
+  setMode(idx);
+  holdMsg('Önerilen başlangıç ayarı uygulandı: '+settingKeys().filter(k=>k!=='pmax').map(k=>setLabel(k)+' '+fmt(dispVal(k),PARAM[k].d)).join(', '));
+}
+
+function renderAll(){ renderBrandTabs(); renderModelTabs(); renderHead(); renderModes(); renderSettings(); renderEdu(); renderGoal(); }
+
+/* ===================== ANA DÖNGÜ ===================== */
+let last=performance.now(), uiT=0, abgT=0;
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(!paused){
+    const n=Math.ceil(dt/0.004), h=dt/n;
+    for(let i=0;i<n;i++) step(h);
+    smoothABG(dt); intelliLoop(dt); smartLoop(dt); sbtLoop(dt); coDecay(dt);
+    // APRV salınım sonu akım oranı
+    if(curMode().t==='APRV' && sim.phase==='exp'){ if(sim.flow<sim.meas._minF||sim.meas._minF==null) sim.meas._minF=sim.flow; sim.meas._lastF=sim.flow; }
+    if(curMode().t==='APRV' && sim.phase==='insp' && sim.tb<0.02 && sim.meas._minF<0){ sim.meas.aprvRatio = sim.meas._lastF/sim.meas._minF; sim.meas._minF=null; }
+  }
+  drawWaves(); drawLoop(); drawLung();
+  uiT+=dt; abgT+=dt;
+  if(uiT>0.25){ uiT=0; updateMonitor(); }
+  if(abgT>1){ abgT=0; renderABG(); if(!popKey) renderSettings(); }
+  requestAnimationFrame(frame);
+}
+
+/* Başlat */
+resetSim(); initTrainer(); renderEvents(); syncEff(); applyTheme(); renderNumsSkeleton(); renderAll();
+window.addEventListener('resize',()=>{});
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
